@@ -54,9 +54,9 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-400/30 selection:text-amber-200">
-  <!-- Barra superior fija con título y herramientas de ayuda por niveles -->
-  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+  <!-- Barra superior fija y retráctil con título, tamaño de letra y herramientas de ayuda por niveles -->
+  <header id="main-header" class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90 transition-all">
+    <div id="header-expanded" class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <!-- Identidad y regreso rápido -->
       <div class="flex items-center justify-between gap-3">
         <button
@@ -84,22 +84,76 @@
         ></span>
       </div>
 
-      <!-- Herramientas: Botón de ayuda por niveles (0 a 4) -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">
-          Ayuda:
-        </span>
-        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1" role="group" aria-label="Nivel de ayuda">
-          <button type="button" data-help-level="0" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 0: Sin ninguna ayuda">0</button>
-          <button type="button" data-help-level="1" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 1: Primera palabra">1</button>
-          <button type="button" data-help-level="2" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 2: Mitad de la frase">2</button>
-          <button type="button" data-help-level="3" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 3: Toda la frase">3</button>
-          <button type="button" data-help-level="4" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 4: Frase siguiente entera en recuadro aparte">4</button>
+      <!-- Herramientas: Tamaño de letra, Ayuda por niveles (0 a 4) y botón retráctil -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Control de tamaño de letra -->
+        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1" role="group" aria-label="Tamaño de letra">
+          <button
+            type="button"
+            id="btn-font-dec"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            title="Disminuir tamaño de letra"
+            aria-label="Disminuir tamaño de letra"
+          >
+            A-
+          </button>
+          <span id="font-scale-label" class="px-1.5 text-[11px] font-semibold text-slate-400 select-none">
+            100%
+          </span>
+          <button
+            type="button"
+            id="btn-font-inc"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            title="Aumentar tamaño de letra"
+            aria-label="Aumentar tamaño de letra"
+          >
+            A+
+          </button>
         </div>
-        <span id="help-level-desc" class="text-xs text-cyan-300 font-medium hidden md:inline">
-          Sin ayuda
-        </span>
+
+        <!-- Botón de ayuda por niveles -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Ayuda:
+          </span>
+          <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1" role="group" aria-label="Nivel de ayuda">
+            <button type="button" data-help-level="0" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 0: Sin ninguna ayuda">0</button>
+            <button type="button" data-help-level="1" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 1: Primera palabra">1</button>
+            <button type="button" data-help-level="2" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 2: Mitad de la frase">2</button>
+            <button type="button" data-help-level="3" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 3: Toda la frase">3</button>
+            <button type="button" data-help-level="4" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 4: Frase siguiente entera en recuadro aparte">4</button>
+          </div>
+          <span id="help-level-desc" class="text-xs text-cyan-300 font-medium hidden xl:inline">
+            Sin ayuda
+          </span>
+        </div>
+
+        <!-- Botón para retraer el panel superior -->
+        <button
+          type="button"
+          id="btn-collapse-header"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+          title="Ocultar barra superior para aprovechar más espacio"
+          aria-label="Ocultar barra superior"
+        >
+          <span>▲</span>
+          <span class="hidden sm:inline">Ocultar</span>
+        </button>
       </div>
+    </div>
+
+    <!-- Pestaña compacta cuando el panel superior está retraído -->
+    <div id="header-collapsed" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex justify-end">
+      <button
+        type="button"
+        id="btn-expand-header"
+        class="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 text-xs font-semibold text-amber-300 shadow-lg shadow-black/40 backdrop-blur-md transition cursor-pointer"
+        title="Mostrar barra superior"
+        aria-label="Mostrar barra superior"
+      >
+        <span>▼</span>
+        <span>Mostrar herramientas</span>
+      </button>
     </div>
   </header>
 
@@ -847,11 +901,21 @@
       lineStates: {}, // { [lineIndex]: { status: "pending" | "submitted", userInput: string } }
       helpLevel: 0, // 0..4
       parallelOpen: false,
-      parallelFocusedIndex: 0
+      parallelFocusedIndex: 0,
+      headerCollapsed: false,
+      fontScale: 100 // porcentaje de tamaño de letra (80..150)
     };
 
     // Referencias DOM
     const els = {
+      mainHeader: document.getElementById("main-header"),
+      headerExpanded: document.getElementById("header-expanded"),
+      headerCollapsed: document.getElementById("header-collapsed"),
+      btnCollapseHeader: document.getElementById("btn-collapse-header"),
+      btnExpandHeader: document.getElementById("btn-expand-header"),
+      btnFontDec: document.getElementById("btn-font-dec"),
+      btnFontInc: document.getElementById("btn-font-inc"),
+      fontScaleLabel: document.getElementById("font-scale-label"),
       viewCharacters: document.getElementById("view-characters"),
       viewScenes: document.getElementById("view-scenes"),
       viewPractice: document.getElementById("view-practice"),
@@ -966,6 +1030,40 @@
         }
       }
       return -1;
+    }
+
+    function findPrevUserLineIndex(scene, fromIndex, characterName) {
+      for (let i = fromIndex - 1; i >= 0; i--) {
+        if (isLineForCharacter(scene.lines[i], characterName)) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function applyFontScale() {
+      document.documentElement.style.fontSize = `${state.fontScale}%`;
+      els.fontScaleLabel.textContent = `${state.fontScale}%`;
+      els.btnFontDec.disabled = state.fontScale <= 80;
+      els.btnFontInc.disabled = state.fontScale >= 150;
+    }
+
+    function renderHeaderCollapse() {
+      if (state.headerCollapsed) {
+        els.headerExpanded.classList.add("hidden");
+        els.headerCollapsed.classList.remove("hidden");
+        els.mainHeader.classList.remove("bg-slate-950/90", "backdrop-blur-md", "border-b", "border-slate-800/90");
+        els.mainHeader.classList.add("bg-transparent", "pointer-events-none");
+        els.parallelScenePanel.classList.remove("lg:top-24");
+        els.parallelScenePanel.classList.add("lg:top-10");
+      } else {
+        els.headerExpanded.classList.remove("hidden");
+        els.headerCollapsed.classList.add("hidden");
+        els.mainHeader.classList.add("bg-slate-950/90", "backdrop-blur-md", "border-b", "border-slate-800/90");
+        els.mainHeader.classList.remove("bg-transparent", "pointer-events-none");
+        els.parallelScenePanel.classList.remove("lg:top-10");
+        els.parallelScenePanel.classList.add("lg:top-24");
+      }
     }
 
     function buildInlineHintHtml(fullText, level) {
@@ -1188,6 +1286,20 @@
       renderPracticeScene();
     }
 
+    function jumpToPrevUserIntervention() {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) return;
+      const prevIdx = findPrevUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+      if (prevIdx !== -1) {
+        state.currentLineIndex = prevIdx;
+        state.lineStates[prevIdx] = { status: "pending", userInput: "" };
+        if (state.parallelOpen) {
+          state.parallelFocusedIndex = prevIdx;
+        }
+        renderPracticeScene();
+      }
+    }
+
     function repeatUserLine(lineIndex) {
       state.lineStates[lineIndex] = { status: "pending", userInput: "" };
       renderPracticeScene();
@@ -1405,6 +1517,8 @@
 
       // Caso A: Intervención de otro personaje
       if (!isUserTurn) {
+        const prevUserIdx = findPrevUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+        const hasPrevUserTurn = prevUserIdx !== -1;
         const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
         const hasNextUserTurn = nextUserIdx !== -1;
 
@@ -1424,6 +1538,16 @@
             </p>
 
             <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                id="btn-prev-user-intervention"
+                ${hasPrevUserTurn ? "" : "disabled"}
+                class="px-4 py-2.5 rounded-xl text-base font-extrabold bg-violet-400 hover:bg-violet-300 text-slate-950 shadow-sm disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+                title="${hasPrevUserTurn ? "Regresar a tu intervención anterior en esta escena" : "No hay una intervención anterior en esta escena"}"
+                aria-label="Intervención anterior"
+              >
+                ←
+              </button>
               ${
                 hasNextUserTurn
                   ? `<button
@@ -1447,6 +1571,7 @@
           </div>
         `;
 
+        document.getElementById("btn-prev-user-intervention")?.addEventListener("click", jumpToPrevUserIntervention);
         document.getElementById("btn-next-dialogue")?.addEventListener("click", advanceLine);
         document.getElementById("btn-next-user-intervention")?.addEventListener("click", jumpToNextUserIntervention);
         return;
@@ -1544,6 +1669,8 @@
         });
       } else {
         // Estado "submitted": muestra el diálogo literal y pregunta si desea volver a hacerlo o pasar al siguiente
+        const prevUserIdx = findPrevUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+        const hasPrevUserTurn = prevUserIdx !== -1;
         const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
         const hasNextUserTurn = nextUserIdx !== -1;
 
@@ -1579,7 +1706,7 @@
 
             <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <p class="text-sm font-medium text-slate-200">
-                ¿Quieres volver a hacer este diálogo o pasar al siguiente?
+                ¿Quieres volver a hacer este diálogo o pasar a la siguiente línea?
               </p>
               <div class="flex flex-wrap items-center gap-2.5">
                 <button
@@ -1588,6 +1715,16 @@
                   class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
                 >
                   Volver a hacer este diálogo
+                </button>
+                <button
+                  type="button"
+                  id="btn-prev-user-intervention-after-check"
+                  ${hasPrevUserTurn ? "" : "disabled"}
+                  class="px-4 py-2.5 rounded-xl text-base font-extrabold bg-violet-400 hover:bg-violet-300 text-slate-950 shadow-sm disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+                  title="${hasPrevUserTurn ? "Regresar a tu intervención anterior en esta escena" : "No hay una intervención anterior en esta escena"}"
+                  aria-label="Intervención anterior"
+                >
+                  ←
                 </button>
                 ${
                   hasNextUserTurn
@@ -1606,7 +1743,7 @@
                   id="btn-continue-line"
                   class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
                 >
-                  Pasar al siguiente →
+                  SIGUIENTE LÍNEA →
                 </button>
               </div>
             </div>
@@ -1616,6 +1753,7 @@
         document.getElementById("btn-retry-line")?.addEventListener("click", () => {
           repeatUserLine(state.currentLineIndex);
         });
+        document.getElementById("btn-prev-user-intervention-after-check")?.addEventListener("click", jumpToPrevUserIntervention);
         document.getElementById("btn-next-user-intervention-after-check")?.addEventListener("click", jumpToNextUserIntervention);
         document.getElementById("btn-continue-line")?.addEventListener("click", advanceLine);
       }
@@ -1624,6 +1762,30 @@
     // =========================================================================
     // 8. EVENTOS GLOBALES E INICIALIZACIÓN
     // =========================================================================
+    els.btnCollapseHeader.addEventListener("click", () => {
+      state.headerCollapsed = true;
+      renderHeaderCollapse();
+    });
+
+    els.btnExpandHeader.addEventListener("click", () => {
+      state.headerCollapsed = false;
+      renderHeaderCollapse();
+    });
+
+    els.btnFontDec.addEventListener("click", () => {
+      if (state.fontScale > 80) {
+        state.fontScale -= 10;
+        applyFontScale();
+      }
+    });
+
+    els.btnFontInc.addEventListener("click", () => {
+      if (state.fontScale < 150) {
+        state.fontScale += 10;
+        applyFontScale();
+      }
+    });
+
     els.characterSearch.addEventListener("input", (e) => {
       renderCharactersView(e.target.value);
     });
@@ -1694,6 +1856,8 @@
     });
 
     // Arranque inicial
+    applyFontScale();
+    renderHeaderCollapse();
     renderHelpBar();
     renderCharactersView();
     setView("characters");
