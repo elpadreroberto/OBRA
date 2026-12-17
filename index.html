@@ -138,6 +138,16 @@
           SIN TECLEAR
         </button>
 
+        <!-- Botón para ver el guion completo por escena sin modo práctica -->
+        <button
+          type="button"
+          id="btn-script-only"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-400/45 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 transition cursor-pointer"
+          title="Elegir una escena y leer el guion completo en pantalla"
+        >
+          Solo guión
+        </button>
+
         <!-- Botón para retraer el panel superior -->
         <button
           type="button"
@@ -327,6 +337,57 @@
             </div>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- VISTA 4: Solo guión (lectura completa por escena) -->
+    <section id="view-script-only" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            id="btn-exit-script-only"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-100 transition cursor-pointer"
+          >
+            ← Volver
+          </button>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">
+              Solo guión · <span id="script-only-scene-title" class="text-sky-300">Escena 1</span>
+            </h2>
+            <p id="script-only-lines-count" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-script-prev-scene"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-slate-200 transition cursor-pointer"
+          >
+            ← Anterior
+          </button>
+          <button
+            type="button"
+            id="btn-script-next-scene"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-slate-200 transition cursor-pointer"
+          >
+            Siguiente →
+          </button>
+        </div>
+      </div>
+
+      <!-- Selector de número de escena -->
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-2.5">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Elige el número de escena:
+        </span>
+        <div id="script-only-scene-buttons" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Guion completo de la escena seleccionada -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-6 shadow-xl shadow-black/30">
+        <div id="script-only-lines-container" class="space-y-3.5"></div>
       </div>
     </section>
   </main>
@@ -904,9 +965,11 @@
     // 2. ESTADO DE LA APLICACIÓN
     // =========================================================================
     const state = {
-      view: "characters", // "characters" | "scenes" | "practice"
+      view: "characters", // "characters" | "scenes" | "practice" | "scriptOnly"
+      previousView: "characters",
       selectedCharacter: null,
       selectedSceneNumber: null,
+      scriptOnlySceneNumber: 1,
       currentLineIndex: 0,
       lineStates: {}, // { [lineIndex]: { status: "pending" | "submitted", userInput: string } }
       helpLevel: 0, // 0..4
@@ -923,6 +986,7 @@
       headerExpanded: document.getElementById("header-expanded"),
       headerCollapsed: document.getElementById("header-collapsed"),
       btnToggleTypingMode: document.getElementById("btn-toggle-typing-mode"),
+      btnScriptOnly: document.getElementById("btn-script-only"),
       btnCollapseHeader: document.getElementById("btn-collapse-header"),
       btnExpandHeader: document.getElementById("btn-expand-header"),
       btnFontDec: document.getElementById("btn-font-dec"),
@@ -931,6 +995,14 @@
       viewCharacters: document.getElementById("view-characters"),
       viewScenes: document.getElementById("view-scenes"),
       viewPractice: document.getElementById("view-practice"),
+      viewScriptOnly: document.getElementById("view-script-only"),
+      btnExitScriptOnly: document.getElementById("btn-exit-script-only"),
+      scriptOnlySceneTitle: document.getElementById("script-only-scene-title"),
+      scriptOnlyLinesCount: document.getElementById("script-only-lines-count"),
+      scriptOnlySceneButtons: document.getElementById("script-only-scene-buttons"),
+      scriptOnlyLinesContainer: document.getElementById("script-only-lines-container"),
+      btnScriptPrevScene: document.getElementById("btn-script-prev-scene"),
+      btnScriptNextScene: document.getElementById("btn-script-next-scene"),
       charactersGrid: document.getElementById("characters-grid"),
       characterSearch: document.getElementById("character-search"),
       headerCharacterPill: document.getElementById("header-character-pill"),
@@ -1128,6 +1200,16 @@
       els.viewCharacters.classList.toggle("hidden", viewName !== "characters");
       els.viewScenes.classList.toggle("hidden", viewName !== "scenes");
       els.viewPractice.classList.toggle("hidden", viewName !== "practice");
+      els.viewScriptOnly.classList.toggle("hidden", viewName !== "scriptOnly");
+
+      // Resalta el botón "Solo guión" cuando esa vista está activa
+      if (viewName === "scriptOnly") {
+        els.btnScriptOnly.className =
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-300 bg-sky-400 text-xs font-extrabold text-slate-950 shadow transition cursor-pointer";
+      } else {
+        els.btnScriptOnly.className =
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sky-400/45 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 transition cursor-pointer";
+      }
 
       if (state.selectedCharacter) {
         els.headerCharacterPill.textContent = `Personaje: ${state.selectedCharacter}`;
@@ -1142,8 +1224,8 @@
 
     function renderHelpBar() {
       els.helpButtons.forEach((btn) => {
-        const level = Number(btn.dataset.helpLevel);
-        const isActive = level === state.helpLevel;
+        const lvl = Number(btn.dataset.helpLevel);
+        const isActive = lvl === state.helpLevel;
         btn.className = isActive
           ? "help-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-cyan-400 text-slate-950 shadow transition cursor-pointer"
           : "help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer";
@@ -1152,45 +1234,45 @@
     }
 
     function renderLevel4Box() {
-      if (state.helpLevel !== 4 || state.view !== "practice" || !state.selectedSceneNumber) {
+      if (state.view !== "practice" || state.helpLevel !== 4 || !state.selectedSceneNumber) {
         els.level4Box.classList.add("hidden");
         return;
       }
 
       const scene = getSceneByNumber(state.selectedSceneNumber);
-      if (!scene) {
+      if (!scene || state.currentLineIndex >= scene.lines.length) {
         els.level4Box.classList.add("hidden");
         return;
       }
 
-      // Busca la siguiente frase entera del personaje elegido
-      const nextIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+      const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
       els.level4Box.classList.remove("hidden");
 
-      if (nextIdx === -1) {
-        els.level4Meta.textContent = "Fin de intervenciones en esta escena";
-        els.level4Text.textContent = "No hay más frases siguientes de tu personaje en esta escena.";
-      } else {
-        const nextLine = scene.lines[nextIdx];
-        const stats = getUserInterventionStats(scene, nextIdx, state.selectedCharacter);
-        els.level4Meta.textContent = `${nextLine.speaker} · Intervención ${stats.currentNumber} de ${stats.total} (Línea ${nextIdx + 1})`;
-        els.level4Text.textContent = nextLine.text;
+      if (nextUserIdx === -1) {
+        els.level4Meta.textContent = "Fin de tus turnos en esta escena";
+        els.level4Text.textContent = "Ya no hay más intervenciones de tu personaje en esta escena.";
+        return;
       }
+
+      const nextLine = scene.lines[nextUserIdx];
+      const { currentNumber, total } = getUserInterventionStats(scene, nextUserIdx, state.selectedCharacter);
+      els.level4Meta.textContent = `${nextLine.speaker} · Turno ${currentNumber} de ${total} (Línea ${nextUserIdx + 1})`;
+      els.level4Text.textContent = nextLine.text;
     }
 
     // =========================================================================
     // 5. RENDERIZADO DE VISTA 1: PERSONAJES
     // =========================================================================
     function renderCharactersView(filterText = "") {
+      const normalized = filterText.trim().toLocaleLowerCase("es");
       const allChars = getAllCharacters();
-      const query = filterText.trim().toLowerCase();
-      const filtered = query
-        ? allChars.filter((c) => c.name.toLowerCase().includes(query))
+      const filtered = normalized
+        ? allChars.filter((c) => c.name.toLocaleLowerCase("es").includes(normalized))
         : allChars;
 
       if (filtered.length === 0) {
         els.charactersGrid.innerHTML = `
-          <div class="col-span-full rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center text-slate-400">
+          <div class="col-span-full rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-slate-400">
             No se encontró ningún personaje con "${escapeHtml(filterText)}".
           </div>
         `;
@@ -1199,28 +1281,28 @@
 
       els.charactersGrid.innerHTML = filtered
         .map(
-          (char) => `
-          <button
-            type="button"
-            data-character="${escapeHtml(char.name)}"
-            class="character-card group text-left rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/50 p-4 transition shadow-sm hover:shadow-lg hover:shadow-amber-500/5 cursor-pointer"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-base font-extrabold text-white group-hover:text-amber-300 transition">
-                ${escapeHtml(char.name)}
-              </span>
-              <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
-                ${char.scenes.length} ${char.scenes.length === 1 ? "escena" : "escenas"}
-              </span>
-            </div>
-            <p class="text-xs text-slate-400 mt-2">
-              ${char.totalLines} ${char.totalLines === 1 ? "intervención" : "intervenciones"} en total
-            </p>
-            <p class="text-[11px] text-slate-500 mt-1 truncate">
-              Escenas: ${char.scenes.join(", ")}
-            </p>
-          </button>
-        `
+          (ch) => `
+            <button
+              type="button"
+              data-character="${escapeHtml(ch.name)}"
+              class="character-card group text-left rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/60 p-4 transition shadow-lg shadow-black/20 cursor-pointer flex flex-col justify-between gap-3"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-base font-extrabold text-white group-hover:text-amber-300 transition leading-snug">
+                  ${escapeHtml(ch.name)}
+                </span>
+                <span class="text-slate-500 group-hover:text-amber-300 transition text-sm">→</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-amber-200">
+                  ${ch.scenes.length} ${ch.scenes.length === 1 ? "escena" : "escenas"}
+                </span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                  ${ch.totalLines} ${ch.totalLines === 1 ? "diálogo" : "diálogos"}
+                </span>
+              </div>
+            </button>
+          `
         )
         .join("");
 
@@ -1235,33 +1317,29 @@
     }
 
     // =========================================================================
-    // 6. RENDERIZADO DE VISTA 2: ESCENAS ASCENDENTES DEL PERSONAJE
+    // 6. RENDERIZADO DE VISTA 2: ESCENAS DEL PERSONAJE (ORDEN ASCENDENTE)
     // =========================================================================
     function renderScenesView() {
-      const scenes = getScenesForCharacter(state.selectedCharacter);
+      if (!state.selectedCharacter) return;
+      const charScenes = getScenesForCharacter(state.selectedCharacter);
       els.scenesCharacterName.textContent = state.selectedCharacter;
-      els.scenesCharacterBadge.textContent = `${scenes.length} ${scenes.length === 1 ? "escena disponible" : "escenas disponibles"}`;
+      els.scenesCharacterBadge.textContent = `${charScenes.length} ${charScenes.length === 1 ? "escena" : "escenas"}`;
 
-      els.scenesGrid.innerHTML = scenes
+      els.scenesGrid.innerHTML = charScenes
         .map((scene) => {
-          const userLinesCount = scene.lines.filter((l) =>
-            isLineForCharacter(l, state.selectedCharacter)
-          ).length;
-
+          const myCount = scene.lines.filter((l) => isLineForCharacter(l, state.selectedCharacter)).length;
           return `
             <button
               type="button"
               data-scene="${scene.sceneNumber}"
-              class="scene-card group rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/60 p-5 flex flex-col items-center justify-center text-center transition shadow-sm hover:shadow-lg hover:shadow-amber-500/10 cursor-pointer"
+              class="scene-card group rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/60 p-4 text-center transition shadow-lg shadow-black/20 cursor-pointer flex flex-col items-center justify-center gap-1.5"
             >
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-amber-200">
-                Escena
-              </span>
-              <span class="text-3xl sm:text-4xl font-extrabold text-white group-hover:text-amber-300 mt-1 transition">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Escena</span>
+              <span class="text-3xl font-extrabold text-amber-300 group-hover:scale-105 transition">
                 ${scene.sceneNumber}
               </span>
-              <span class="mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-950 text-slate-300 border border-slate-800">
-                ${userLinesCount} ${userLinesCount === 1 ? "turno" : "turnos"}
+              <span class="text-[11px] font-medium text-slate-400">
+                ${myCount} ${myCount === 1 ? "turno" : "turnos"}
               </span>
             </button>
           `;
@@ -1273,6 +1351,75 @@
           startPracticeScene(Number(btn.dataset.scene));
         });
       });
+    }
+
+    // =========================================================================
+    // 6B. RENDERIZADO DE VISTA 4: SOLO GUIÓN (LECTURA COMPLETA POR ESCENA)
+    // =========================================================================
+    function renderScriptOnlyView() {
+      const scene = getSceneByNumber(state.scriptOnlySceneNumber) || SCRIPT_SCENES[0];
+      if (!scene) return;
+      state.scriptOnlySceneNumber = scene.sceneNumber;
+
+      els.scriptOnlySceneTitle.textContent = `Escena ${scene.sceneNumber}`;
+      els.scriptOnlyLinesCount.textContent = `${scene.lines.length} ${scene.lines.length === 1 ? "intervención" : "intervenciones"} en esta escena`;
+
+      const sceneIdx = SCRIPT_SCENES.findIndex((s) => s.sceneNumber === scene.sceneNumber);
+      els.btnScriptPrevScene.disabled = sceneIdx <= 0;
+      els.btnScriptNextScene.disabled = sceneIdx >= SCRIPT_SCENES.length - 1;
+
+      // Botones numerados para elegir rápidamente cualquier escena
+      els.scriptOnlySceneButtons.innerHTML = SCRIPT_SCENES.map((s) => {
+        const isActive = s.sceneNumber === scene.sceneNumber;
+        return `
+          <button
+            type="button"
+            data-script-scene="${s.sceneNumber}"
+            class="script-scene-btn min-w-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer ${
+              isActive
+                ? "bg-sky-400 text-slate-950 border-sky-300 shadow"
+                : "bg-slate-950 hover:bg-slate-800 text-slate-200 border-slate-800 hover:border-sky-400/50"
+            }"
+          >
+            ${s.sceneNumber}
+          </button>
+        `;
+      }).join("");
+
+      els.scriptOnlySceneButtons.querySelectorAll(".script-scene-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.scriptOnlySceneNumber = Number(btn.dataset.scriptScene);
+          renderScriptOnlyView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      // Lista completa de diálogos de la escena
+      els.scriptOnlyLinesContainer.innerHTML = scene.lines
+        .map((line, idx) => {
+          const isSelectedChar =
+            state.selectedCharacter && isLineForCharacter(line, state.selectedCharacter);
+          return `
+            <div class="rounded-xl p-4 border ${
+              isSelectedChar
+                ? "bg-amber-500/10 border-amber-400/35"
+                : "bg-slate-950/70 border-slate-800/90"
+            }">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider ${
+                  isSelectedChar ? "text-amber-300" : "text-sky-300"
+                }">
+                  ${escapeHtml(line.speaker)}${isSelectedChar ? " · Tu personaje" : ""}
+                </span>
+                <span class="text-[11px] font-semibold text-slate-500">#${idx + 1}</span>
+              </div>
+              <p class="text-sm sm:text-base text-slate-100 leading-relaxed">
+                ${escapeHtml(line.text)}
+              </p>
+            </div>
+          `;
+        })
+        .join("");
     }
 
     // =========================================================================
@@ -1882,6 +2029,41 @@
       renderTypingModeButton();
       if (state.view === "practice") {
         renderPracticeScene();
+      }
+    });
+
+    els.btnScriptOnly.addEventListener("click", () => {
+      if (state.view === "scriptOnly") {
+        setView(state.previousView || "characters");
+        return;
+      }
+      state.previousView = state.view;
+      if (state.selectedSceneNumber) {
+        state.scriptOnlySceneNumber = state.selectedSceneNumber;
+      }
+      renderScriptOnlyView();
+      setView("scriptOnly");
+    });
+
+    els.btnExitScriptOnly.addEventListener("click", () => {
+      setView(state.previousView || "characters");
+    });
+
+    els.btnScriptPrevScene.addEventListener("click", () => {
+      const idx = SCRIPT_SCENES.findIndex((s) => s.sceneNumber === state.scriptOnlySceneNumber);
+      if (idx > 0) {
+        state.scriptOnlySceneNumber = SCRIPT_SCENES[idx - 1].sceneNumber;
+        renderScriptOnlyView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    els.btnScriptNextScene.addEventListener("click", () => {
+      const idx = SCRIPT_SCENES.findIndex((s) => s.sceneNumber === state.scriptOnlySceneNumber);
+      if (idx >= 0 && idx < SCRIPT_SCENES.length - 1) {
+        state.scriptOnlySceneNumber = SCRIPT_SCENES[idx + 1].sceneNumber;
+        renderScriptOnlyView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
 
