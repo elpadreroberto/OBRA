@@ -128,6 +128,16 @@
           </span>
         </div>
 
+        <!-- Botón para alternar entre modo SIN TECLEAR (por defecto) y TECLEANDO -->
+        <button
+          type="button"
+          id="btn-toggle-typing-mode"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer"
+          title="Alternar entre practicar sin teclear o tecleando el diálogo"
+        >
+          SIN TECLEAR
+        </button>
+
         <!-- Botón para retraer el panel superior -->
         <button
           type="button"
@@ -903,7 +913,8 @@
       parallelOpen: false,
       parallelFocusedIndex: 0,
       headerCollapsed: false,
-      fontScale: 100 // porcentaje de tamaño de letra (80..150)
+      fontScale: 100, // porcentaje de tamaño de letra (80..150)
+      typingMode: false // false = SIN TECLEAR (por defecto), true = TECLEANDO
     };
 
     // Referencias DOM
@@ -911,6 +922,7 @@
       mainHeader: document.getElementById("main-header"),
       headerExpanded: document.getElementById("header-expanded"),
       headerCollapsed: document.getElementById("header-collapsed"),
+      btnToggleTypingMode: document.getElementById("btn-toggle-typing-mode"),
       btnCollapseHeader: document.getElementById("btn-collapse-header"),
       btnExpandHeader: document.getElementById("btn-expand-header"),
       btnFontDec: document.getElementById("btn-font-dec"),
@@ -1063,6 +1075,20 @@
         els.mainHeader.classList.remove("bg-transparent", "pointer-events-none");
         els.parallelScenePanel.classList.remove("lg:top-10");
         els.parallelScenePanel.classList.add("lg:top-24");
+      }
+    }
+
+    function renderTypingModeButton() {
+      if (state.typingMode) {
+        els.btnToggleTypingMode.textContent = "⌨ TECLEANDO";
+        els.btnToggleTypingMode.className =
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-400/50 bg-amber-400/20 hover:bg-amber-400/30 text-xs font-bold text-amber-200 transition cursor-pointer";
+        els.btnToggleTypingMode.title = "Modo actual: TECLEANDO. Haz clic para cambiar a SIN TECLEAR";
+      } else {
+        els.btnToggleTypingMode.textContent = "SIN TECLEAR";
+        els.btnToggleTypingMode.className =
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-bold text-emerald-200 transition cursor-pointer";
+        els.btnToggleTypingMode.title = "Modo actual: SIN TECLEAR. Haz clic para cambiar a TECLEANDO";
       }
     }
 
@@ -1589,84 +1615,156 @@
         // Construye la sugerencia según el nivel de ayuda activo (0 a 3)
         const hintHtml = buildInlineHintHtml(currentLine.text, state.helpLevel);
 
-        els.currentLineCard.innerHTML = `
-          <div class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
-                  ${escapeHtml(currentLine.speaker)} · TU TURNO "${currentUserInterventionNumber} de ${totalUserInterventionsInScene}"
-                </span>
+        if (state.typingMode) {
+          els.currentLineCard.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                    ${escapeHtml(currentLine.speaker)} · TU TURNO "${currentUserInterventionNumber} de ${totalUserInterventionsInScene}"
+                  </span>
+                </div>
+                <span class="text-xs text-slate-400">Escribe de memoria y presiona Enter</span>
               </div>
-              <span class="text-xs text-slate-400">Escribe de memoria y presiona Enter</span>
+
+              ${hintHtml}
+
+              <form id="user-line-form" class="space-y-3">
+                <label for="memory-input" class="block text-sm font-medium text-slate-200">
+                  Tu diálogo de memoria:
+                </label>
+                <textarea
+                  id="memory-input"
+                  rows="4"
+                  placeholder="Escribe aquí lo que dice tu personaje..."
+                  class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-3.5 text-base text-white placeholder-slate-500 transition"
+                  required
+                ></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span class="text-xs text-slate-400">
+                    Tip: Presiona <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Enter</kbd> para enviar (<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Shift + Enter</kbd> para salto de línea).
+                  </span>
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      id="btn-check-without-typing"
+                      class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+                    >
+                      Comprobar sin escribir
+                    </button>
+                    <button
+                      type="submit"
+                      class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                    >
+                      Comprobar diálogo
+                    </button>
+                  </div>
+                </div>
+              </form>
             </div>
+          `;
 
-            ${hintHtml}
+          const form = document.getElementById("user-line-form");
+          const textarea = document.getElementById("memory-input");
 
-            <form id="user-line-form" class="space-y-3">
-              <label for="memory-input" class="block text-sm font-medium text-slate-200">
-                Tu diálogo de memoria:
-              </label>
-              <textarea
-                id="memory-input"
-                rows="4"
-                placeholder="Escribe aquí lo que dice tu personaje..."
-                class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-3.5 text-base text-white placeholder-slate-500 transition"
-                required
-              ></textarea>
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="text-xs text-slate-400">
-                  Tip: Presiona <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Enter</kbd> para enviar (<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Shift + Enter</kbd> para salto de línea).
-                </span>
+          if (textarea) {
+            textarea.focus();
+            textarea.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                form?.requestSubmit();
+              }
+            });
+          }
+
+          document.getElementById("btn-check-without-typing")?.addEventListener("click", () => {
+            state.lineStates[state.currentLineIndex] = {
+              status: "submitted",
+              userInput: "..."
+            };
+            renderPracticeScene();
+          });
+
+          form?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const typedText = textarea ? textarea.value : "";
+            state.lineStates[state.currentLineIndex] = {
+              status: "submitted",
+              userInput: typedText
+            };
+            renderPracticeScene();
+          });
+        } else {
+          // Modo SIN TECLEAR (por defecto): sin cuadro de texto, muestra directo las opciones para comprobar sin escribir (...)
+          const prevUserIdx = findPrevUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+          const hasPrevUserTurn = prevUserIdx !== -1;
+          const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+          const hasNextUserTurn = nextUserIdx !== -1;
+
+          els.currentLineCard.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                    ${escapeHtml(currentLine.speaker)} · TU TURNO "${currentUserInterventionNumber} de ${totalUserInterventionsInScene}"
+                  </span>
+                </div>
+                <span class="text-xs text-emerald-300 font-medium">Modo sin teclear · Di tu diálogo y comprueba</span>
+              </div>
+
+              ${hintHtml}
+
+              <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <p class="text-sm text-slate-300">
+                  Memoriza y da click para ver tu diálogo
+                </p>
                 <div class="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
-                    id="btn-check-without-typing"
-                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+                    id="btn-prev-user-intervention-pending"
+                    ${hasPrevUserTurn ? "" : "disabled"}
+                    class="px-4 py-2.5 rounded-xl text-base font-extrabold bg-violet-400 hover:bg-violet-300 text-slate-950 shadow-sm disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+                    title="${hasPrevUserTurn ? "Regresar a tu intervención anterior en esta escena" : "No hay una intervención anterior en esta escena"}"
+                    aria-label="Intervención anterior"
                   >
-                    Comprobar sin escribir
+                    ←
                   </button>
+                  ${
+                    hasNextUserTurn
+                      ? `<button
+                          type="button"
+                          id="btn-next-user-intervention-pending"
+                          class="px-4 py-2.5 rounded-xl text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 transition cursor-pointer"
+                          title="Adelanta justo hasta tu siguiente intervención en esta escena"
+                        >
+                          SIGUIENTE INTERVENCIÓN ⏭
+                        </button>`
+                      : ""
+                  }
                   <button
-                    type="submit"
+                    type="button"
+                    id="btn-check-without-typing"
                     class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
                   >
-                    Comprobar diálogo
+                    Comprobar
                   </button>
                 </div>
               </div>
-            </form>
-          </div>
-        `;
+            </div>
+          `;
 
-        const form = document.getElementById("user-line-form");
-        const textarea = document.getElementById("memory-input");
-
-        if (textarea) {
-          textarea.focus();
-          textarea.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              form?.requestSubmit();
-            }
+          const checkBtn = document.getElementById("btn-check-without-typing");
+          checkBtn?.focus();
+          checkBtn?.addEventListener("click", () => {
+            state.lineStates[state.currentLineIndex] = {
+              status: "submitted",
+              userInput: "..."
+            };
+            renderPracticeScene();
           });
+          document.getElementById("btn-prev-user-intervention-pending")?.addEventListener("click", jumpToPrevUserIntervention);
+          document.getElementById("btn-next-user-intervention-pending")?.addEventListener("click", jumpToNextUserIntervention);
         }
-
-        document.getElementById("btn-check-without-typing")?.addEventListener("click", () => {
-          state.lineStates[state.currentLineIndex] = {
-            status: "submitted",
-            userInput: "..."
-          };
-          renderPracticeScene();
-        });
-
-        form?.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const typedText = textarea ? textarea.value : "";
-          state.lineStates[state.currentLineIndex] = {
-            status: "submitted",
-            userInput: typedText
-          };
-          renderPracticeScene();
-        });
       } else {
         // Estado "submitted": muestra el diálogo literal y pregunta si desea volver a hacerlo o pasar al siguiente
         const prevUserIdx = findPrevUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
@@ -1689,12 +1787,16 @@
             </div>
 
             <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-1">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lo que escribiste:</span>
-              <p class="text-sm sm:text-base text-slate-200 whitespace-pre-wrap">${
-                currentLineState.userInput.trim()
-                  ? escapeHtml(currentLineState.userInput)
-                  : `<span class="italic text-slate-500">(Sin texto escrito)</span>`
-              }</p>
+              ${
+                state.typingMode
+                  ? `<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lo que escribiste:</span>
+                     <p class="text-sm sm:text-base text-slate-200 whitespace-pre-wrap">${
+                       currentLineState.userInput.trim()
+                         ? escapeHtml(currentLineState.userInput)
+                         : `<span class="italic text-slate-500">(Sin texto escrito)</span>`
+                     }</p>`
+                  : `<p class="text-sm sm:text-base text-slate-200 whitespace-pre-wrap">...</p>`
+              }
             </div>
 
             <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/35 p-4 space-y-1.5">
@@ -1736,7 +1838,14 @@
                       >
                         SIGUIENTE INTERVENCIÓN ⏭
                       </button>`
-                    : ""
+                    : `<button
+                        type="button"
+                        id="btn-finish-last-turn"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer"
+                        title="Volver al menú de escenas de este personaje"
+                      >
+                        Finalizar, último turno
+                      </button>`
                 }
                 <button
                   type="button"
@@ -1755,6 +1864,12 @@
         });
         document.getElementById("btn-prev-user-intervention-after-check")?.addEventListener("click", jumpToPrevUserIntervention);
         document.getElementById("btn-next-user-intervention-after-check")?.addEventListener("click", jumpToNextUserIntervention);
+        document.getElementById("btn-finish-last-turn")?.addEventListener("click", () => {
+          state.selectedSceneNumber = null;
+          state.parallelOpen = false;
+          renderScenesView();
+          setView("scenes");
+        });
         document.getElementById("btn-continue-line")?.addEventListener("click", advanceLine);
       }
     }
@@ -1762,6 +1877,14 @@
     // =========================================================================
     // 8. EVENTOS GLOBALES E INICIALIZACIÓN
     // =========================================================================
+    els.btnToggleTypingMode.addEventListener("click", () => {
+      state.typingMode = !state.typingMode;
+      renderTypingModeButton();
+      if (state.view === "practice") {
+        renderPracticeScene();
+      }
+    });
+
     els.btnCollapseHeader.addEventListener("click", () => {
       state.headerCollapsed = true;
       renderHeaderCollapse();
@@ -1773,17 +1896,13 @@
     });
 
     els.btnFontDec.addEventListener("click", () => {
-      if (state.fontScale > 80) {
-        state.fontScale -= 10;
-        applyFontScale();
-      }
+      state.fontScale = Math.max(80, state.fontScale - 10);
+      applyFontScale();
     });
 
     els.btnFontInc.addEventListener("click", () => {
-      if (state.fontScale < 150) {
-        state.fontScale += 10;
-        applyFontScale();
-      }
+      state.fontScale = Math.min(150, state.fontScale + 10);
+      applyFontScale();
     });
 
     els.characterSearch.addEventListener("input", (e) => {
@@ -1814,12 +1933,8 @@
       const scene = getSceneByNumber(state.selectedSceneNumber);
       const targetIdx = Number(e.currentTarget.dataset.targetIndex);
       if (!scene || Number.isNaN(targetIdx) || !scene.lines[targetIdx]) return;
-
       state.currentLineIndex = targetIdx;
-      state.lineStates[targetIdx] = {
-        status: "pending",
-        userInput: ""
-      };
+      state.lineStates[targetIdx] = { status: "pending", userInput: "" };
       renderPracticeScene();
     });
 
@@ -1855,9 +1970,10 @@
       setView("scenes");
     });
 
-    // Arranque inicial
+    // Arranque inicial de la aplicación
     applyFontScale();
     renderHeaderCollapse();
+    renderTypingModeButton();
     renderHelpBar();
     renderCharactersView();
     setView("characters");
