@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Práctica de Diálogos · El IV Rey Mago</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Deslizador vertical para el módulo paralelo */
+    .vertical-slider-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 280px;
+      width: 34px;
+    }
+
+    .vertical-slider {
+      writing-mode: vertical-lr;
+      direction: ltr;
+      appearance: slider-vertical;
+      -webkit-appearance: slider-vertical;
+      width: 8px;
+      height: 100%;
+      min-height: 260px;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    /* Scrollbar sutil */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(251, 191, 36, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-400/30 selection:text-amber-200">
+  <!-- Barra superior fija con título y herramientas de ayuda por niveles -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Identidad y regreso rápido -->
+      <div class="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          id="btn-go-characters"
+          class="flex items-center gap-2.5 text-left group cursor-pointer"
+          title="Volver a la lista de personajes"
+        >
+          <span class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 font-extrabold text-lg group-hover:bg-amber-400/25 transition">
+            ★
+          </span>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">
+              El IV Rey Mago
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-400 leading-tight">
+              Práctica de diálogos por personaje
+            </p>
+          </div>
+        </button>
+
+        <span
+          id="header-character-pill"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-amber-300"
+        ></span>
+      </div>
+
+      <!-- Herramientas: Botón de ayuda por niveles (0 a 4) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">
+          Ayuda:
+        </span>
+        <div class="inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1" role="group" aria-label="Nivel de ayuda">
+          <button type="button" data-help-level="0" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 0: Sin ninguna ayuda">0</button>
+          <button type="button" data-help-level="1" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 1: Primera palabra">1</button>
+          <button type="button" data-help-level="2" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 2: Mitad de la frase">2</button>
+          <button type="button" data-help-level="3" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 3: Toda la frase">3</button>
+          <button type="button" data-help-level="4" class="help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer" title="Nivel 4: Frase siguiente entera en recuadro aparte">4</button>
+        </div>
+        <span id="help-level-desc" class="text-xs text-cyan-300 font-medium hidden md:inline">
+          Sin ayuda
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- VISTA 1: Lista de personajes -->
+    <section id="view-characters" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Elige tu personaje
+          </h2>
+          <p class="text-sm sm:text-base text-slate-400 mt-1">
+            Selecciona a quién vas a interpretar para ver únicamente las escenas donde participa.
+          </p>
+        </div>
+        <div class="w-full sm:w-64">
+          <input
+            type="text"
+            id="character-search"
+            placeholder="Buscar personaje..."
+            class="w-full rounded-xl bg-slate-900 border border-slate-800 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition"
+          />
+        </div>
+      </div>
+
+      <div id="characters-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- VISTA 2: Serie de números ascendentes de escenas del personaje -->
+    <section id="view-scenes" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          id="btn-back-to-characters"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-semibold text-slate-200 transition cursor-pointer"
+        >
+          ← Cambiar personaje
+        </button>
+        <span id="scenes-character-badge" class="px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/35 text-xs sm:text-sm font-bold text-amber-300"></span>
+      </div>
+
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          Escenas de <span id="scenes-character-name" class="text-amber-300"></span>
+        </h2>
+        <p class="text-sm sm:text-base text-slate-400 mt-1">
+          Elige un número de escena para comenzar a practicar tus diálogos en orden.
+        </p>
+      </div>
+
+      <div id="scenes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5"></div>
+    </section>
+
+    <!-- VISTA 3: Práctica de diálogos + Módulo paralelo de guion completo -->
+    <section id="view-practice" class="hidden space-y-5">
+      <!-- Barra superior de la práctica -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            id="btn-back-to-scenes"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-100 transition cursor-pointer"
+          >
+            ← Escenas
+          </button>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm font-bold text-white">
+            Escena <span id="practice-scene-num" class="text-amber-300"></span>
+          </div>
+          <span id="practice-progress-pill" class="text-xs sm:text-sm text-slate-400 font-medium"></span>
+        </div>
+
+        <button
+          type="button"
+          id="btn-toggle-parallel-scene"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs sm:text-sm font-semibold text-indigo-200 transition cursor-pointer"
+        >
+          <span>Guion completo de la escena</span>
+        </button>
+      </div>
+
+      <!-- Contenedor adaptable: columna única o dos columnas con módulo paralelo -->
+      <div id="practice-layout" class="grid grid-cols-1 gap-5 items-start">
+        <!-- Columna principal de práctica -->
+        <div class="space-y-4">
+          <!-- Historial reciente (diálogos anteriores de la escena) -->
+          <div id="history-container" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Diálogos anteriores en esta escena
+              </span>
+              <span id="history-count" class="text-xs text-slate-500"></span>
+            </div>
+            <div id="history-list" class="space-y-2 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- Tarjeta del diálogo actual -->
+          <div
+            id="current-line-card"
+            class="rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 shadow-xl shadow-black/30"
+          ></div>
+        </div>
+
+        <!-- Módulo paralelo: Guion completo de la escena con barra lateral deslizadora -->
+        <aside
+          id="parallel-scene-panel"
+          class="hidden rounded-2xl bg-slate-900/95 border border-indigo-500/35 p-4 shadow-xl shadow-black/40 lg:sticky lg:top-24"
+        >
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div>
+              <h3 class="text-sm font-bold text-indigo-200">
+                Guion completo · Escena <span id="parallel-scene-num"></span>
+              </h3>
+              <p class="text-[11px] text-slate-400">
+                Haz clic en una línea o usa la barra lateral para deslizar antes y después
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-close-parallel-scene"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
+
+          <!-- Resumen de línea enfocada en el módulo paralelo -->
+          <div class="mt-3 mb-3 flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+            <span id="parallel-focus-info" class="text-xs text-slate-300 font-medium"></span>
+            <button
+              type="button"
+              id="btn-jump-to-focused-line"
+              data-target-index="0"
+              class="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-[11px] font-bold text-amber-200 transition cursor-pointer"
+            >
+              Practicar desde aquí
+            </button>
+          </div>
+
+          <!-- Lista desplazable + barra deslizadora al costado -->
+          <div class="flex items-stretch gap-2.5 h-[440px]">
+            <div
+              id="parallel-lines-list"
+              class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1"
+            ></div>
+
+            <div class="flex flex-col items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl py-2.5 px-1">
+              <span class="text-[10px] font-bold text-slate-400" title="Inicio de escena">1</span>
+              <div class="vertical-slider-wrap">
+                <input
+                  type="range"
+                  id="parallel-side-slider"
+                  min="0"
+                  max="0"
+                  value="0"
+                  class="vertical-slider"
+                  aria-label="Deslizar diálogos anteriores y posteriores de la escena"
+                />
+              </div>
+              <span id="parallel-slider-max-label" class="text-[10px] font-bold text-slate-400">1</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Recuadro aparte exclusivo para Ayuda Nivel 4 (debajo del todo, en cursivas y con alto contraste) -->
+  <div id="level-4-box" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-1">
+    <div class="rounded-2xl bg-indigo-950/90 border-2 border-cyan-400/75 p-4 sm:p-5 shadow-xl shadow-cyan-950/40">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <span class="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
+          Ayuda Nivel 4 · Siguiente diálogo de tu personaje
+        </span>
+        <span id="level-4-meta" class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/60 text-xs font-bold text-amber-200"></span>
+      </div>
+      <p id="level-4-text" class="text-sm sm:text-base italic font-medium text-white leading-relaxed"></p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GUION LIMPIO DE "EL IV REY MAGO" (sin títulos, numeraciones ni acotaciones)
+    // =========================================================================
+    const SCRIPT_SCENES = [
+      {
+        sceneNumber: 1,
+        lines: [
+          { speaker: "NARRADOR", text: "En el principio, Dios creó el mundo con todas sus maravillas y las puso a los pies del hombre: el cielo, el mar, la tierra, el día, la noche, las plantas, los animales... y lo más hermoso de su creación: el hombre. Pero el hombre, lleno de maldad, hizo que Dios se arrepintiera de haberlo creado. Sin embargo, en su gran misericordia, Dios prometió enviar a su Hijo único para salvar a la humanidad... Pero esto se los explicará mejor alguien también muy especial." },
+          { speaker: "GABRIEL", text: "¡Hola, buenas noches! Doña..., ¿cómo está? ¡Mire, se ve muy bien! Me imagino que están aquí por algo importante... ¿cierto? Entonces, ¿están listos para ver, oír, aprender... y reír? ¡Excelente! Les vamos a relatar la historia más hermosa jamás contada. Hace muchos años —2026, para ser más exactos— nació en un humilde pesebre un niño. ¡Ah!, pero no cualquier niño: era nada más y nada menos que... el Hijo de Dios. A ver: cuando yo diga «el Hijo de Dios», ustedes dicen «¡Aaaah!», de asombro. ¿Sale? Va de nuevo: era nada más y nada menos que... ¡el Hijo de Dios! ¡Muy bien! Pero la llegada del Hijo de Dios no fue nada fácil... porque Satanás... A ver: cuando yo diga «Satanás», ustedes exclaman «¡Uuuuy!». Va de nuevo: porque Satanás... ...ese ser maquiavélico... Esperen... ¿ustedes saben por qué Satanás es Satanás? ¿No? Veámoslo." }
+        ]
+      },
+      {
+        sceneNumber: 2,
+        lines: [
+          { speaker: "URIEL", text: "¡Qué bárbaro, ya es bien tarde! ¿Cómo que...? Pues a esta hora... ¿Cómo que dónde? Pues aquí... Te di perfectamente la dirección: calle Paraíso, número 7. Aquí... aquí, donde—" },
+          { speaker: "LUZBEL", text: "¡Aquííí!" },
+          { speaker: "LUZBEL", text: "Ey, Uriel... ¡Uriel! Ya, despierta, no seas delicado." },
+          { speaker: "URIEL", text: "¿Qué pasó? ¿Qué pasó?" },
+          { speaker: "LUZBEL", text: "Que te desmayaste. No aguantas nada." },
+          { speaker: "URIEL", text: "¿Pero cómo no me voy a desmayar, Luzbel, si te apareces así, de repente, como un fantasma?" },
+          { speaker: "LUZBEL", text: "Bueno, ya... perdóname." },
+          { speaker: "URIEL", text: "Ok, ya murió. Bueno, a lo que te truje: te cité aquí porque el Señor Dios quiere—" },
+          { speaker: "LUZBEL", text: "Ay, ¿ahora qué quiere?" },
+          { speaker: "URIEL", text: "Quiere que demos un rondín por—" },
+          { speaker: "LUZBEL", text: "¿Por dónde? Uf, ya estoy harto... cansado." },
+          { speaker: "URIEL", text: "Luzbel... ¿pero por qué dices eso? Él es nuestro Creador y le debemos respeto, porque si te das cuenta—" },
+          { speaker: "LUZBEL", text: "Ya vas a empezar con tus cantaletas, lo mismo de siempre: «Él nos creó y le debemos respeto y obediencia»." },
+          { speaker: "URIEL", text: "Pues sí... ¿De qué te quejas, si te hizo el ser más sabio, el más poderoso y el más bello?" },
+          { speaker: "LUZBEL", text: "Eso sí, tienes toda la boca llena de razón: esta belleza que me cargo no es normal." },
+          { speaker: "URIEL", text: "Entonces, ¿por qué actúas así, si te ha dado más que a cualquiera de nosotros?" },
+          { speaker: "LUZBEL", text: "Porque ya me cansé de ser el segundón. Quiero ser dueño de todo, tener mi propia corte... y dominar también a los hombres." },
+          { speaker: "NARRADOR", text: "«Tu conducta fue perfecta desde el día en que fuiste creado hasta que apareció en ti la maldad. Con la abundancia de tu comercio te llenaste de violencia y de pecado. Entonces te eché de mi presencia; te expulsé del monte de Dios, y el ser alado que te protegía te sacó de entre las estrellas. Tu belleza te llenó de orgullo; tu esplendor echó a perder tu sabiduría. Yo te arrojé al suelo, te expuse al ridículo en presencia de los reyes». «En tu corazón decías: “Subiré hasta el cielo y levantaré mi trono encima de las estrellas de Dios; me sentaré en la montaña donde se reúnen los dioses, allá donde el norte se termina; subiré a la cumbre de las nubes, seré igual al Altísimo”»." },
+          { speaker: "GABRIEL", text: "Así fue como Luzbel se convirtió en Satanás. Después de ser el más amado de Dios, se convirtió en su enemigo, y desde entonces ha sembrado maldad en la tierra, envidia entre los hombres, etcétera, etcétera, etcétera. Y en nuestra historia pasó lo mismo: pensó que si lograba que los pastores no llegaran a Belén, su triunfo estaría asegurado. Peeero... aquí es donde entramos nosotros." }
+        ]
+      },
+      {
+        sceneNumber: 3,
+        lines: [
+          { speaker: "GABRIEL", text: "¡Ey, tranquilo! Atención, corte celestial... ¡Silencio, silencio, por favor! El momento ha llegado: el plan supremo se pone en marcha hoy." },
+          { speaker: "ANGELITO", text: "Ay, Gabriel, ¿tan temprano? Todavía no desayunamos." },
+          { speaker: "GABRIEL", text: "Hoy." },
+          { speaker: "ANGELITO", text: "¿No puede ser mañana? Tengo una posada." },
+          { speaker: "GABRIEL", text: "Hoy." },
+          { speaker: "LUZ", text: "¿Y a qué bajaremos ahora? ¿A calmar leones? ¿A abrir el mar?" },
+          { speaker: "FERMÍN", text: "¡Ya sé! A cambiar el rumbo de la tierra... ¡y todos seremos inmensamente felices!" },
+          { speaker: "GABRIEL", text: "Algo hay de eso, pero no... es algo muchísimo más importante. Además, yo ya hice lo que tenía que hacer." },
+          { speaker: "ANGELITO", text: "¿Qué? ¿Qué hiciste?" },
+          { speaker: "GABRIEL", text: "Hace nueve meses bajé a la tierra... para hacer la Anunciación." }
+        ]
+      },
+      {
+        sceneNumber: 4,
+        lines: [
+          { speaker: "NARRADOR", text: "Al sexto mes, el ángel Gabriel fue enviado por Dios a una ciudad de Galilea llamada Nazaret, a una virgen desposada con un hombre llamado José, de la casa de David. La virgen se llamaba María." },
+          { speaker: "GABRIEL", text: "Alégrate, llena de gracia, el Señor está contigo." },
+          { speaker: "NARRADOR", text: "Ella se turbó al oír estas palabras, y se preguntaba qué significaría aquel saludo." },
+          { speaker: "GABRIEL", text: "No temas, María, porque has hallado gracia delante de Dios. Concebirás en tu seno y darás a luz un hijo, a quien pondrás por nombre Jesús. Él será grande y será llamado Hijo del Altísimo; el Señor Dios le dará el trono de David, su padre; reinará sobre la casa de Jacob para siempre, y su reino no tendrá fin." },
+          { speaker: "MARÍA", text: "¿Cómo será esto, pues no conozco varón?" },
+          { speaker: "GABRIEL", text: "El Espíritu Santo vendrá sobre ti, y el poder del Altísimo te cubrirá con su sombra; por eso el que va a nacer será santo y será llamado Hijo de Dios. Mira: también tu parienta Isabel ha concebido un hijo en su vejez, y ya está en el sexto mes la que llamaban estéril, porque para Dios nada es imposible." },
+          { speaker: "MARÍA", text: "Yo soy la esclava del Señor; hágase en mí según tu palabra." },
+          { speaker: "NARRADOR", text: "Y el ángel se retiró de su presencia." }
+        ]
+      },
+      {
+        sceneNumber: 5,
+        lines: [
+          { speaker: "LUZ", text: "¡Sí es cierto! Está por nacer Jesús, el Hijo de Dios." },
+          { speaker: "FERMÍN", text: "Claro, fue un 25 de marzo... ¿verdad?" },
+          { speaker: "GABRIEL", text: "Exactamente." },
+          { speaker: "ANGELITO", text: "¡Habrá que ir a visitarlo y llevarle regalos!" },
+          { speaker: "GABRIEL", text: "A ver, a ver, tranquilos... ¿Qué no ven que tenemos invitados?" },
+          { speaker: "GABRIEL", text: "A ver, preséntense." },
+          { speaker: "LUZ", text: "Yo soy Luz... ¡Luz y fuerza para todos! Mucho gusto." },
+          { speaker: "FERMÍN", text: "Yo soy Fermín, su amigo de principio a fin." },
+          { speaker: "ANGELITO", text: "Y yo soy Angelito... Angelito Santa Cruz." },
+          { speaker: "LUZ", text: "Mira, yo le traje una coronita." },
+          { speaker: "FERMÍN", text: "Yo le traje un traje." },
+          { speaker: "ANGELITO", text: "Yo le voy a cantar una canción." },
+          { speaker: "LUZ", text: "Pero si tú ni cantas." },
+          { speaker: "ANGELITO", text: "¿Cóooomo no? Es más: yo no canto... yo encanto." },
+          { speaker: "LUZ", text: "Pero a ti ni te gusta la música." },
+          { speaker: "ANGELITO", text: "Ah, cómo caes mal. ¡Claro que me gusta! Es más, me gusta tanto que, cuando me desmayo, en lugar de volver en sí... vuelvo en do. ¿Cómo la ves? Además, le escribí una canción al Niño. ¿La quieren escuchar?" },
+          { speaker: "TODOS LOS ÁNGELES", text: "¡No!" },
+          { speaker: "ANGELITO", text: "Ok, ahí va." },
+          { speaker: "LUZ", text: "¡Ay, nooo!" },
+          { speaker: "ANGELITO", text: "Niñooo, Niño Jesús... oh, Niño... ¡uooo!" },
+          { speaker: "GABRIEL", text: "Mira, cantas muy bonito, pero ya es suficiente. Guarda esa energía para más tarde. Hoy es Nochebuena y tenemos que dar el aviso más importante de la historia." },
+          { speaker: "GABRIEL", text: "¿Bueno? Sí... sí, Señor. Precisamente les estaba diciendo eso. Claro que sí, cuente con ello... Así será, Señor." },
+          { speaker: "FERMÍN", text: "¿Quién era?" },
+          { speaker: "GABRIEL", text: "Era el Jefe." },
+          { speaker: "FERMÍN", text: "¿El Peje? Pero si ése ya—" },
+          { speaker: "GABRIEL", text: "El Jefe... ¡el Jefe! Vamos al nacimiento del Niño." },
+          { speaker: "ANGELITO", text: "¡Por fin una buena noticia! Porque entre la violencia, el hambre, las injusticias..." },
+          { speaker: "LUZ", text: "Y deja eso: las travesuras de los diablillos, que siempre andan sueltos." },
+          { speaker: "ANGELITO", text: "Que se tomen un té de hojas de guayaba o un Pepto. ¡Es buenísimo!" },
+          { speaker: "GABRIEL", text: "No, a lo que Luz se refiere es a que Satanás y sus compinches..." },
+          { speaker: "TODOS LOS ÁNGELES", text: "¿Aaah?" },
+          { speaker: "GABRIEL", text: "...sus ayudantes, siempre buscan la manera de hacer caer a los humanos." },
+          { speaker: "LUZ", text: "Por cierto, ¿ya les avisaron a los pastores?" },
+          { speaker: "FERMÍN", text: "¡Uy, los pastores! A esta hora deben estar bien dormidos en el campo, como tejones. ¿Seguro que aguantan la caminata?" },
+          { speaker: "ANGELITO", text: "Pues debemos avisarles ya." },
+          { speaker: "ANGELITO", text: "¿Y a los reyes de Oriente? ¿Ya salieron los cuatro?" },
+          { speaker: "FERMÍN", text: "¿Cuatro? Yo tenía entendido que eran tres." },
+          { speaker: "ANGELITO", text: "Gaspar, Melchor, Baltasar... y Artabán. Pero ése va bien retrasado. ¿No se habrá perdido?" },
+          { speaker: "GABRIEL", text: "No se perdió... va por otro camino." },
+          { speaker: "ANGELITO", text: "¿Por otro camino? ¿Y por dónde?" },
+          { speaker: "GABRIEL", text: "Ya lo verán. Pero ahora, los pastores..." },
+          { speaker: "GABRIEL", text: "¡Tienen que despertar! Desplieguen sus alas, afinen las trompetas y enciendan la estrella guía. ¡Vamos a cantar «Gloria en las alturas» antes de que los diablos lleguen a hacer ruido! Tú no cantes." },
+          { speaker: "NARRADOR", text: "Esto se está poniendo interesante, pero hagamos una breve pausa para contarles que existieron tres personajes muy simpáticos y muy importantes para esta historia... Bueno, cuatro, pero el cuarto todavía no llega. Vamos a conocerlos." }
+        ]
+      },
+      {
+        sceneNumber: 6,
+        lines: [
+          { speaker: "GASPAR", text: "Miren a través de este telescopio. Lo que ven allá a lo lejos es la galaxia de Andrómeda, una vecina cósmica a más de dos millones de años luz de nosotros." },
+          { speaker: "MELCHOR", text: "¿Y eso qué?" },
+          { speaker: "BALTASAR", text: "Sí, ¿eso qué tiene que ver con lo que estamos buscando?" },
+          { speaker: "GASPAR", text: "Mmm... nada. Sólo quería que lo supieran; es un buen dato astronómico. Además, sigo investigando. Por ejemplo, estas tres estrellas que ven aquí... ¿las ven?" },
+          { speaker: "MELCHOR", text: "¡Sí! ¿Qué son? ¿Son alguna señal, un rastro que debemos seguir?" },
+          { speaker: "GASPAR", text: "No... pero serán las tres estrellas que los niños buscarán cada 5 de enero para hacernos llegar sus cartitas." },
+          { speaker: "MELCHOR", text: "¿Eso qué? Nada más falta que digas que nos van a llegar en globos." },
+          { speaker: "GASPAR", text: "¡Oye, qué buena idea!" },
+          { speaker: "BALTASAR", text: "A ver: una de mis hipótesis es que la estrella de Belén no será un cometa ni una supernova, sino Sirio, que es la estrella más brillante de todo el cielo nocturno durante el invierno." },
+          { speaker: "MELCHOR", text: "Ándale, eso sí es importante. Yo he estado investigando y... ¿Y esto qué es? Esta estrella no estaba ayer... ¿Qué es? ¿Qué significa?" },
+          { speaker: "GASPAR", text: "¿Cuál?" },
+          { speaker: "BALTASAR Y MELCHOR", text: "¡Ésta!" },
+          { speaker: "GASPAR", text: "Aaah... significa que... que ayer me estaba comiendo un yogurt, al abrirlo brincó y se manchó." },
+          { speaker: "GASPAR", text: "Pero miren. Según la profecía de Balaam: «Saldrá una estrella de Jacob, y se levantará un cetro de Israel»." },
+          { speaker: "BALTASAR", text: "Una estrella saldrá de Jacob..." },
+          { speaker: "MELCHOR", text: "Y la profecía de Daniel sobre la llegada del Mesías... El tiempo ha llegado." },
+          { speaker: "GASPAR", text: "Debemos salir a su encuentro y adorarlo. El Hijo de Dios está por nacer." },
+          { speaker: "MELCHOR", text: "¿Y Artabán?" },
+          { speaker: "BALTASAR", text: "En el camino lo encontraremos." },
+          { speaker: "GASPAR", text: "Preparen sus monturas, sus trajes y sus regalos." },
+          { speaker: "LOS TRES", text: "¡Niño Dios, allá vamos!" },
+          { speaker: "NARRADOR", text: "Hasta aquí, todo iba perfecto. El tiempo siguió su curso, hasta el día en que Satanás se enteró de los planes de Dios. Veamos." }
+        ]
+      },
+      {
+        sceneNumber: 7,
+        lines: [
+          { speaker: "SATANÁS", text: "Vaya, vaya... ¿Así que ése es tu plan, Dios? ¿Que el hombre adore a tu Hijo? ¡Jamás lo permitiré! Sábete que soy el rey de las mentiras, el más astuto, el más fuerte y el creador del odio entre los hombres. Por lo pronto, debo evitar que los humanos adoren al chamaco, y para eso... ¡Morfea! ¡Diablín! ¡Diablitor!" },
+          { speaker: "MORFEA", text: "Dinos, oh poderoso proveedor del mal, mago de las mentiras, creador de los partidos políticos, del covid y de muchas, muchísimas cosas más..." },
+          { speaker: "SATANÁS", text: "Ya... son demasiados elogios... ya." },
+          { speaker: "MORFEA Y DIABLÍN", text: "Es que eres tan excelso, tan magnífico, tan... tan... tan sin embargo." },
+          { speaker: "SATANÁS", text: "¡Ya basta! Quiero que vean esto." },
+          { speaker: "DIABLÍN", text: "¡No manches!" },
+          { speaker: "SATANÁS", text: "¿Verdad que es importante?" },
+          { speaker: "DIABLÍN", text: "«Calzones abajo...»" },
+          { speaker: "DIABLÍN", text: "«...a bajo costo»." },
+          { speaker: "SATANÁS", text: "Me chiveaste todito." },
+          { speaker: "MORFEA", text: "Trae acá. «Terrible accidente deja varios heridos y muertos». Guerras, robos, muerte, pobreza, hambruna... ¡Todo está de pelos, jefe!" },
+          { speaker: "SATANÁS", text: "En eso estoy de acuerdo, pero... ¿ya vieron bien?" },
+          { speaker: "DIABLÍN", text: "Sssí, de veras... perdió el Cruz Azul." },
+          { speaker: "SATANÁS", text: "¡No, inútil! Que si ya viste bien el periódico... en esta parte." },
+          { speaker: "MORFEA", text: "¡Guau! ¡No puede ser!" },
+          { speaker: "SATANÁS", text: "Sí, yo pensé lo mismo." },
+          { speaker: "MORFEA", text: "«Lencería al 50% de descuento»... ¿Qué pasó, jefe?" },
+          { speaker: "SATANÁS", text: "Qué babosa eres... ¡Aquí!" },
+          { speaker: "DIABLÍN", text: "A ver, trae. «Nacerá el Hijo de Dios, que va a redimir al mundo». No entiendo." },
+          { speaker: "SATANÁS", text: "¿No entiendes que Dios enviará a su Hijo a la tierra? ¿No entiendes eso?" },
+          { speaker: "DIABLÍN", text: "Sí... lo que no entiendo es eso de «redimir»." },
+          { speaker: "SATANÁS", text: "Se refiere a la acción de liberar a alguien de un sufrimiento o de un castigo. Es decir: protegerá a los hombres de nosotros y los liberará de sus pecados. ¡Y ya cállense, déjenme pensar!" },
+          { speaker: "DIABLITOR", text: "¿Qué te pasa, jefecito? Dinos en qué podemos ayudarte. ¿Qué tiene?" },
+          { speaker: "DIABLÍN", text: "Pus que no sé qué se trae con un niño que va a nacer." },
+          { speaker: "DIABLITOR", text: "¡Chale! ¿Luzbel va a tener un hijo?" },
+          { speaker: "MORFEA", text: "No, el de un Señor." },
+          { speaker: "DIABLITOR", text: "¿Un señor va a tener un hijo de Luzbel?" },
+          { speaker: "DIABLÍN", text: "¡Nooo! El hijo va a nacer de una mujer." },
+          { speaker: "DIABLITOR", text: "¿De Luzbel? ¿Luzbel tiene mujer?" },
+          { speaker: "MORFEA", text: "La mujer que va a tener al bebé no la conoce." },
+          { speaker: "DIABLITOR", text: "¿El bebé no la conoce? Pues claro, está muy chiquito." },
+          { speaker: "DIABLÍN", text: "¡Luzbel no conoce al Hijo del Señor!" },
+          { speaker: "DIABLITOR", text: "A ver, por fin: ¿es hijo de la mujer o del señor?" },
+          { speaker: "MORFEA", text: "No, tonto: el señor es mujer de Luzbel, y el hijo va a nacer del Señor, que es la... mu... jer de... ¿Cómo?" },
+          { speaker: "SATANÁS", text: "¡Ya cállense de una vez y déjenme pensar!" },
+          { speaker: "MORFEA", text: "Pero, señor, gran proveedor del mal, si nos dices qué pasa, quizás te podamos ayudar." },
+          { speaker: "SATANÁS", text: "No... ¡ya sé qué vamos a hacer! Mmmta ma... ¿De qué sirve tanta tecnología? A ver, vamos a intentar de nuevo... ¿Qué tal, cómo estás? Yo lo sé, yo lo sé... Sí, mira, necesito que me envíes a... ¿No pueden siquiera...? Ok, perfecto, con ésos será suficiente. El nacimiento del Hijo de Dios ha llegado, y trataré por todos los medios de que los hombres no lo adoren." },
+          { speaker: "TODOS LOS DIABLOS", text: "¡Aaaah, era eso!" },
+          { speaker: "DIABLITOR", text: "Chale, pero Satanás, ¿por qué tenemos que hacer esto año tras año? ¡Explícame! Dame una razón lógica para entender por qué tanta humillación. ¡Buaaa!" },
+          { speaker: "DIABLÍN", text: "Sí, es cierto: ¿por qué, si año tras año fracasamos, lo volvemos a intentar? Somos una calamidad, una burla de los ángeles de Dios." },
+          { speaker: "MORFEA", text: "De veras que son... pero bien, pero bien... Piensen: llevamos año tras año en esto. La razón es lógica, persuasiva y muy fácil de explicar... Explícales, explícales." },
+          { speaker: "SATANÁS", text: "La respuesta es muy sencilla. Escuchen..." },
+          { speaker: "DIABLÍN", text: "¡Eso es una canción!" },
+          { speaker: "DIABLITOR", text: "Sí, ¿eso qué tiene que ver con lo que te preguntamos?" },
+          { speaker: "SATANÁS", text: "Nada, peeero... me gusta. Bueno, la respuesta, como dice Morfea, es lógica y sencilla. Escuchen bien: año tras año renace en el hombre el amor por Dios... y año tras año debemos evitar que esto suceda." },
+          { speaker: "DIABLITOR", text: "¡Aaah! Como la Selección que va al Mundial: nunca hace nada, pero siempre va." },
+          { speaker: "DIABLÍN", text: "Claro: cuchillito de palo, que no corta, pero cómo friega." }
+        ]
+      },
+      {
+        sceneNumber: 8,
+        lines: [
+          { speaker: "SATANÁS", text: "Exactamente. Y para eso he invitado a unos amiguitos. ¡Que pase el primero!" },
+          { speaker: "DIABLÍN", text: "¿Y ésta quién es?" },
+          { speaker: "PEREZA", text: "Yo soy..." },
+          { speaker: "MORFEA", text: "¡Ey, ey, despierta!" },
+          { speaker: "PEREZA", text: "¡Ah, sí! Yo soy la Pereza, y provoco el desinterés y la apatía. Hago que el ser humano ponga el mínimo esfuerzo en sus actividades y compromisos..." },
+          { speaker: "PEREZA", text: "¡Ah! Y no sólo en lo material: también provoco tedio o desprecio frente a los bienes espirituales y frente al llamado a la grandeza de Dios... Que no vayan a misa, por ejemplo..." },
+          { speaker: "DIABLITOR", text: "¡Órale, qué chido!" },
+          { speaker: "SATANÁS", text: "Ok, ok. Ahora demos paso a este pecado que me encanta: ¡la Soberbia!" },
+          { speaker: "SOBERBIA", text: "Bueno, ¿qué quieren que les diga? Si soy perfecto. Yo provoco en el ser humano sentimientos de superioridad y un amor propio que lo lleva a menospreciar a los demás. Hago que crea que siempre tiene la razón y que no sea capaz de reconocer sus errores. Así, no son nada empáticos, desprecian a todos y son altivos... así como yo." },
+          { speaker: "SATANÁS", text: "¡Excelente! Un aplauso para la Soberbia." },
+          { speaker: "SATANÁS", text: "Ahora recibamos a un pecado que, bueno... no necesita presentación." },
+          { speaker: "IRA", text: "¿Qué me ves, güey?" },
+          { speaker: "DIABLITOR", text: "Ah, ¡qué muy salsa!" },
+          { speaker: "IRA", text: "¿Cómo ves que sí?" },
+          { speaker: "DIABLITOR", text: "¡Ya rugiste, carnal!" },
+          { speaker: "MORFEA", text: "¡Ahora sí viene lo chido!" },
+          { speaker: "SATANÁS", text: "A ver, a ver, calmados, diablillos. Ésta es la Ira." },
+          { speaker: "IRA", text: "En efecto: yo soy la Ira, y no mido consecuencias. Entro en la mente de los humanos —hombres o mujeres, niños y niñas, jóvenes y «jóvenas»— y hago que en sus mentes nazca un odio excesivo por los demás, y que dañen verbal y físicamente sin importar el daño que puedan causar. Soy malo... ¡muy malo!" },
+          { speaker: "SATANÁS", text: "¡Eeeh, bravo! Y por último, uno de los pecados más concurridos..." },
+          { speaker: "GULA", text: "Buenas noches. Yo soy un pecado venial si se trata de un exceso moderado por debilidad, pero puedo volverme mortal si la persona hace del placer de la mesa su máxima prioridad —«hacer de su vientre un dios»— o pone su salud en grave riesgo. No sólo implica comer o beber en exceso, sino también buscar manjares innecesariamente costosos, comer con voracidad o usar la comida para calmar vacíos emocionales o la ansiedad... ¡Comer, comer y comer!" },
+          { speaker: "SATANÁS", text: "¡Un aplauso! Con ellos haremos que los pastores se vuelvan tibios." },
+          { speaker: "DIABLITOR", text: "Pero, si no mal recuerdo, son siete." },
+          { speaker: "SATANÁS", text: "¡No! Son muchos, muchos más, pero podemos empezar con éstos." },
+          { speaker: "DIABLÍN", text: "¿Y éstos para qué los queremos, Satanás, si nosotros somos perfectos?" },
+          { speaker: "MORFEA", text: "¿Qué, ya no confías en nosotros, en nuestras habilidades?" },
+          { speaker: "DIABLITOR", text: "¿En nuestra inteligencia y nuestro sex appeal?" },
+          { speaker: "SATANÁS", text: "¡Nooo, cómo creen! Si ustedes son tan listos, tan... como dijera... tan... tan campechanos... Pero ellos tienen algo especial: acompañarán a los hombres durante toda su existencia, igual que ustedes. Y vamos a empezar por los pastores." },
+          { speaker: "MORFEA", text: "A ver, a ver, explícate mejor." },
+          { speaker: "DIABLÍN", text: "Sí, eso parece interesante." },
+          { speaker: "SATANÁS", text: "Vamos a hacer que los pecados se metan en la mente de los pastores, y que entre ellos haya rivalidad, odio, envidia, ira, etcétera." },
+          { speaker: "NARRADOR", text: "El plan de Satanás parecía perfecto: buscar, aun entre las personas buenas, las mentes que ofrecen menor resistencia moral, espiritual y emocional, para sembrar en ellas la duda, la tentación o el caos. Bien... vamos a una breve pausa de nuestros patrocinadores... ¡Perdón! Ahora conozcamos a unos humildes pastores, personajes muy importantes de esta historia." }
+        ]
+      },
+      {
+        sceneNumber: 9,
+        lines: [
+          { speaker: "RUFINO", text: "¿No te parece que la noche luce diferente?" },
+          { speaker: "MADALENO", text: "Sí, como que se respira mucha paz... Y las estrellas... mira... ¡Mira esa estrella!" },
+          { speaker: "RUFINO", text: "Oye, sí, brilla más que todas... ¡Está hermosa la condenadota!" },
+          { speaker: "GILA", text: "Oigan, sí... ¿Será que ya es tiempo de que se cumplan las profecías de los profetas?" },
+          { speaker: "RUFINO", text: "Írala, pus... ni modo que de quién." },
+          { speaker: "GILA", text: "¡Uy! De las profecías tiene años que hablan los abuelos de mis abuelos... y mis padres... Sabrá Dios cuándo será eso." },
+          { speaker: "MADALENO", text: "¿Y qué es eso de las profecías?" },
+          { speaker: "RUFINO", text: "Pero compadre, compadre, ¿cómo no sabes? Es algo que los profetas... profetizaron hace muchos años." },
+          { speaker: "PONCHITO", text: "¡Qué vergüenza!" },
+          { speaker: "GILA", text: "¿Por qué dices eso, Ponchito? ¿A poco tú sí sabes?" },
+          { speaker: "PONCHITO", text: "Profecía es un mensaje o revelación inspirada por Dios y comunicada a través de un profeta, su portavoz o mensajero, para transmitir su voluntad, el llamado a la obediencia o los designios divinos." },
+          { speaker: "RUFINO", text: "¿O sea... cómo?" },
+          { speaker: "CLARITA", text: "Pero es cierto... Sospecho que esta noche algo va a pasar." },
+          { speaker: "GILA", text: "¿Cómo que, comadrita? ¿Qué crees que vaya a pasar? ¿Alguna manifestación? ¿Una marcha?" },
+          { speaker: "CLARITA", text: "No... algo... como dice Ponchito... algo divino." },
+          { speaker: "GILA", text: "¿Luis Miguel? ¿Carlos Rivera?" },
+          { speaker: "CLARITA", text: "¡Nooo! Algo celestial." }
+        ]
+      },
+      {
+        sceneNumber: 10,
+        lines: [
+          { speaker: "GABRIEL", text: "¡Hermanos pastores!" },
+          { speaker: "MADALENO", text: "¿Y esa voz?" },
+          { speaker: "GILA", text: "Sí, ¿de quién es esa voz tan hermosa?" },
+          { speaker: "RUFINO", text: "Viene de arriba..." },
+          { speaker: "CLARITA", text: "¡Sííí, del cielo!" },
+          { speaker: "GABRIEL", text: "No tengan miedo, porque les traigo una buena noticia que dará mucha alegría a todo el pueblo." },
+          { speaker: "PONCHITO", text: "¿Buenas noticias? ¿Ya cayó la beca?" },
+          { speaker: "RUFINO", text: "¿Ya salió el apoyo para los de 40 y más?" },
+          { speaker: "GILA", text: "¡Ya cállense, dejen que hable! Adelante." },
+          { speaker: "FERMÍN", text: "Gracias, hermana." },
+          { speaker: "GILA", text: "De nada." },
+          { speaker: "FERMÍN", text: "Hemos venido—" },
+          { speaker: "MADALENO", text: "¿Te dijo «hermana»? ¿Es mi cuñado?" },
+          { speaker: "GILA", text: "¡Ya, por favor! Continúa." },
+          { speaker: "FERMÍN", text: "Gracias. Como les decía... hemos venido—" },
+          { speaker: "GILA", text: "Nada más están hable y hable. Continúa, bello ser." },
+          { speaker: "FERMÍN", text: "Gracias. Les decía que les ha—" },
+          { speaker: "GILA", text: "¡Y cuidado y se les ocurra interrumpir de nuevo! Prosigue." },
+          { speaker: "FERMÍN", text: "Gracias... He—" },
+          { speaker: "GILA", text: "Están viendo que esto es algo importante y están hable y hable..." },
+          { speaker: "TODOS", text: "¡Ya cállate!" },
+          { speaker: "GABRIEL", text: "Hoy les ha nacido un Salvador: es el Mesías, el Señor, el Rey del universo." },
+          { speaker: "PONCHITO", text: "¿Un rey? ¿Y cómo vamos a ir a verlo, si está en un palacio?" },
+          { speaker: "LUZ", text: "Es que no ha nacido en un palacio." },
+          { speaker: "TODOS LOS PASTORES", text: "¡¿Nooo?!" },
+          { speaker: "ANGELITO", text: "No, no: ha nacido en un humilde portal." },
+          { speaker: "TODOS LOS PASTORES", text: "¿Portal?" },
+          { speaker: "RUFINO Y MADALENO", text: "Ah, pus está cerquita, compadre." },
+          { speaker: "GABRIEL", text: "No... no tanto." },
+          { speaker: "RUFINO", text: "¿No es aquí, en Portal Centenario?" },
+          { speaker: "FERMÍN", text: "No: en un portal en Belén." },
+          { speaker: "TODOS LOS PASTORES", text: "¡Aaah!" },
+          { speaker: "TODOS LOS PASTORES", text: "¿Y por qué vinieron con nosotros, simples pastores?" },
+          { speaker: "ANGELITO", text: "Porque ustedes son los seres más jod... ...más humildes." },
+          { speaker: "LUZ", text: "Humildes de espíritu..." },
+          { speaker: "FERMÍN", text: "Los más humildes de corazón..." },
+          { speaker: "ANGELITO", text: "Los más humildes en sentimientos..." },
+          { speaker: "PONCHITO", text: "Pus... de todo." },
+          { speaker: "GABRIEL", text: "Jesús será el Cordero que quitará el pecado del mundo. Y ustedes, pastores de los montes de Belén, cuidan los corderos que se ofrecen en sacrificio en el Templo de Jerusalén. Por eso Dios quiso anunciarles primero a ustedes el nacimiento del Salvador: Él será el Cordero que se ofrecerá por todos." },
+          { speaker: "TODOS LOS PASTORES", text: "¿O sea, cómo?" },
+          { speaker: "GABRIEL", text: "Ahora no lo entienden; en algunos años lo sabrán." },
+          { speaker: "ANGELITO", text: "Por eso deben ser fieles a esto que les estamos diciendo." },
+          { speaker: "FERMÍN", text: "Deben ser dignos del anuncio que acabamos de darles." },
+          { speaker: "LUZ", text: "Y llevarlo por todos los rincones de Belén: que todos sepan que el Hijo de Dios ha nacido." },
+          { speaker: "GABRIEL", text: "Así que vayan a adorarlo, y no escuchen nada ni a nadie que pueda estorbar su camino." },
+          { speaker: "FERMÍN", text: "¡Vayan, vayan!" },
+          { speaker: "TODOS LOS PASTORES", text: "Pero... ¿cómo llegamos?" },
+          { speaker: "GABRIEL", text: "¡Oh, cierto! Sigan la estrella más brillante, que cruzará los cielos. Ahí donde se pose, ése será el lugar." },
+          { speaker: "FERMÍN", text: "¡Ahora sí, vayan!" }
+        ]
+      },
+      {
+        sceneNumber: 11,
+        lines: [
+          { speaker: "SATANÁS", text: "Gabriel... Gabriel..." },
+          { speaker: "SATANÁS", text: "Cálmate, no he venido a pelear... hasta ahora." },
+          { speaker: "GABRIEL", text: "¿Qué quieres, entonces?" },
+          { speaker: "SATANÁS", text: "Nada, sólo pasaba por aquí y escuché tu conversación con los pastorcitos." },
+          { speaker: "ANGELITO", text: "¡Algo tramas, condenado, algo tramas!" },
+          { speaker: "DIABLITOR", text: "Cálmate, chaparrito, no te acerques mucho, porque yo sí te surto." },
+          { speaker: "ANGELITO", text: "¡Aaay! ¿Tú y cuántos más?" },
+          { speaker: "SATANÁS", text: "¡Diablitor! Mira, Gabriel: está bien que te pases con este pobre diablo... que es tonto —bueno, sí, que es un bueno para nada —ni quién te lo niegue—; está bien que este pobre, sin preparación ni cultura, que ocupa el último peldaño del infierno, este pobre tonto..." },
+          { speaker: "DIABLITOR", text: "Ya párele, jefe." },
+          { speaker: "SATANÁS", text: "No, espérame... te estoy defendiendo. Este desincorporado de la sociedad, esta basura sin cultura, este pobre infeliz, que no sabe ni siquiera por qué está aquí... se detenga ante ti, pero yo—" },
+          { speaker: "DIABLITOR", text: "¿Ya terminó, jefe?" },
+          { speaker: "SATANÁS", text: "Ya." },
+          { speaker: "DIABLITOR", text: "Jefe, me extraña... se mandó usted de a feo. Me tiene muy abochornado, enfrente de tanta gente... En este momento presento mi renuncia." },
+          { speaker: "SATANÁS", text: "No lo tomes así, no te quería ofender. Mira, si presentas tu renuncia no te va a tocar nada, y el sindicato no te va a reconocer la antigüedad. Quédate, y te doy tus bonos y tu sueldo completo." },
+          { speaker: "DIABLITOR", text: "Ah, así ya cambia." },
+          { speaker: "SATANÁS", text: "Y por último, te voy a dar una prima." },
+          { speaker: "DIABLITOR", text: "¿Una prima suya? ¿Qué tal está?" },
+          { speaker: "SATANÁS", text: "¡Una prima en efectivo!" },
+          { speaker: "DIABLITOR", text: "Aaah..." },
+          { speaker: "GABRIEL", text: "A ver, ya basta. Dices que escuchaste mi plática con los pastores: no quiero que, por ningún motivo, interfieras." },
+          { speaker: "DIABLÍN", text: "Pero ¿por qué tú sí puedes hablar con ellos?" },
+          { speaker: "MORFEA", text: "A ver, a ver, ¿por qué? A ver, ¿por qué...? ¡Que diga por qué ellos sí y nosotros no!" },
+          { speaker: "FERMÍN", text: "¡Tú cállate, chaparro!" },
+          { speaker: "DIABLITOR", text: "¡Ey, ey, a mi compa no le grites!" },
+          { speaker: "ANGELITO", text: "¿Qué te pasa, ñerito?" },
+          { speaker: "GABRIEL", text: "¡Ya basta! Creo que tienes razón. Dejemos que el libre albedrío prevalezca. Pero no quiero que toques a los pastores." },
+          { speaker: "SATANÁS", text: "Me parece perfecto... pero ¿se valen los programas gubernamentales?" },
+          { speaker: "GABRIEL", text: "No." },
+          { speaker: "SATANÁS", text: "¿Despensas y apoyos escolares?" },
+          { speaker: "GABRIEL", text: "Tampoco." },
+          { speaker: "SATANÁS", text: "¿Se podrá...?" },
+          { speaker: "GABRIEL", text: "¡No! Bueno... bueno, sí: yo confío en los pastorcitos. Puedes hacer lo que quieras, menos hacerles daño físico." },
+          { speaker: "SATANÁS", text: "Va, me parece perfecto... Nos vemos, Gabriel." },
+          { speaker: "NARRADOR", text: "La batalla entre el bien y el mal comienza. Aunque no sea física, será una pelea encarnizada, como las del Canelo Álvarez o Julio César Chávez. Continuemos con nuestra historia... pero antes, veamos cómo los tres Santos Reyes caminan hacia Belén, no sin antes encontrarse con Herodes. Según el Evangelio de Mateo, los Reyes Magos —sabios de Oriente— se encontraron con el rey Herodes el Grande en Jerusalén, porque llegaron a la capital preguntando dónde había nacido el «Rey de los judíos», tras haber visto su estrella en el Oriente." }
+        ]
+      },
+      {
+        sceneNumber: 12,
+        lines: [
+          { speaker: "SOLDADO", text: "Su majestad, vienen unos extraños visitantes: reyes sabios de Tarsis, Arabia, Madián y África." },
+          { speaker: "HERODES", text: "Sabios entre los sabios... ¿Y qué es lo que están buscando?" },
+          { speaker: "SOLDADO", text: "Tienen la creencia de que un nuevo rey les aguarda en Judea." },
+          { speaker: "HERODES", text: "Hazlos pasar." },
+          { speaker: "HERODES", text: "Como sabrán, estamos haciendo un censo... y no los vimos por allá." },
+          { speaker: "GASPAR", text: "Es que andamos por acá." },
+          { speaker: "HERODES", text: "Y díganme, ¿qué hacen por estos lugares?" },
+          { speaker: "MELCHOR", text: "Siguiendo una estrella." },
+          { speaker: "HERODES", text: "¿Y esa estrella qué significa?" },
+          { speaker: "BALTASAR", text: "La profecía habla de un niño, anunciado por la estrella." },
+          { speaker: "HERODES", text: "Pero hablan de un niño... ¿No están buscando a un hombre dispuesto a proclamarse el Mesías?" },
+          { speaker: "MELCHOR", text: "No." },
+          { speaker: "GASPAR", text: "Un niño: un Mesías para todos, desde el más humilde de los hombres hasta el más poderoso de los reyes." },
+          { speaker: "HERODES", text: "Nosotros también esperamos al Rey enviado por Dios, desde hace años... ¿verdad?" },
+          { speaker: "SOLDADO", text: "¿Sííí?" },
+          { speaker: "SOLDADO", text: "¡Ah, sííí! Sí, desde... uuuh..." },
+          { speaker: "BALTASAR", text: "Que todos seamos guiados por el amor de Dios." },
+          { speaker: "HERODES", text: "Por favor, sigan su camino, y cuando lo encuentren, les ruego que vuelvan aquí, para que podamos ir a adorarlo también nosotros." },
+          { speaker: "MELCHOR", text: "Sííí... cómo no." },
+          { speaker: "HERODES", text: "¿Qué dices?" },
+          { speaker: "MELCHOR", text: "Que sí." },
+          { speaker: "BALTASAR", text: "Será un placer, rey Herodes, regresar de nuevo contigo." },
+          { speaker: "HERODES", text: "Eso me tranquiliza." },
+          { speaker: "GASPAR", text: "Y a nosotros nos tranquiliza que usted se tranquilice." },
+          { speaker: "HERODES", text: "Éstas son cosas que pasan sólo una vez en la vida." },
+          { speaker: "MELCHOR", text: "Cuando mucho, sí, señor." },
+          { speaker: "HERODES", text: "De todos modos, ya saben... cuento con ustedes." },
+          { speaker: "GASPAR", text: "Naturalmente." },
+          { speaker: "BALTASAR", text: "Claro que sí." },
+          { speaker: "HERODES", text: "A la vuelta." },
+          { speaker: "MELCHOR", text: "¿Dónde?" },
+          { speaker: "HERODES", text: "Donde mismo." },
+          { speaker: "LOS TRES REYES", text: "¡Ahí nos vemos!" },
+          { speaker: "MELCHOR", text: "¿Y Artabán?" },
+          { speaker: "BALTASAR", text: "En el camino lo encontraremos." },
+          { speaker: "GASPAR", text: "¡Que sí, que en el camino lo encontramos!" },
+          { speaker: "NARRADOR", text: "Los tres Reyes Magos se imaginaban los planes de Herodes: en cuanto supiera dónde y cuándo nacería Jesús, lo mandaría matar... Pero dejemos que la historia continúe, no sin antes detenernos con José y María, pues ella tuvo un sueño muy especial." }
+        ]
+      },
+      {
+        sceneNumber: 13,
+        lines: [
+          { speaker: "MARÍA", text: "José, tuve un sueño, pero no pude comprender bien de qué se trataba. Me parece que era el nacimiento de nuestro hijo... sí, era acerca de eso. La gente hacía preparativos con cuatro semanas de anticipación: adornaba sus casas con papeles de colores brillantes, estrenaba ropa, salía de compras muchas veces y compraba muchos regalos —que no eran para nuestro hijo—. Los envolvían en hermosas cajas, los ataban con preciosos moños y los ponían debajo de un árbol. Sí, José: un gran árbol, dentro de sus casas." },
+          { speaker: "JOSÉ", text: "¿Un qué?" },
+          { speaker: "MARÍA", text: "Un árbol decorado, con sus ramas llenas de esferas de colores y un gran número de adornos; algunos despedían una luz encantadora. En lo más alto del árbol había una figura... me parece que una estrella, o un ángel. ¡Oh, era verdaderamente hermoso! Todos estaban felices, sonrientes, emocionados por los regalos que se daban unos a otros... Pero, José... no quedó ninguno para nuestro hijo. ¿Sabes, José? Creo que no lo conocen, pues nunca mencionaron su nombre." },
+          { speaker: "JOSÉ", text: "¿No te parece extraño que la gente se tome tantas molestias para festejar el cumpleaños de alguien a quien ni siquiera conoce?" },
+          { speaker: "MARÍA", text: "Tuve la extraña sensación de que, si nuestro hijo hubiera estado en esa fiesta, habría sido solamente un extraño." },
+          { speaker: "JOSÉ", text: "Para esa gente, el ambiente era hermoso." },
+          { speaker: "MARÍA", text: "Pero yo sentí enormes ganas de llorar." },
+          { speaker: "JOSÉ", text: "Pero sólo fue un sueño, María." },
+          { speaker: "MARÍA", text: "Qué terrible sería, José, si ese sueño fuera real... y nuestro hijo no fuera importante." },
+          { speaker: "JOSÉ", text: "No llores, María. Verás que nuestro hijo será amado por toda la humanidad, y eso que soñaste no pasará jamás." },
+          { speaker: "MARÍA", text: "¿Tú crees, José?" },
+          { speaker: "JOSÉ", text: "Esperemos que sí." },
+          { speaker: "NARRADOR", text: "Si supieran que el sueño de María se hizo realidad... Pero ésa es otra historia. Continuemos. Satanás no perdió la oportunidad de hacer caer a los pastores y llevó a cabo su plan: mandó a los pecados a hacerlos desatinar." }
+        ]
+      },
+      {
+        sceneNumber: 14,
+        lines: [
+          { speaker: "RUFINO", text: "Ya vamos a comer, tengo un hambre que parecen dos." },
+          { speaker: "MADALENO", text: "Yo también. Tengo tanta hambre que me comería un marrano entero." },
+          { speaker: "RUFINO", text: "¿Ora qué me ves?" },
+          { speaker: "MADALENO", text: "Nada, nada." },
+          { speaker: "PONCHITO", text: "Ya... ¿Qué traes de comer, jefa?" },
+          { speaker: "GILA", text: "¿Qué es eso de «jefa»? A mí háblame con respeto, chamaco. Dígales qué traemos, comadre." },
+          { speaker: "CLARITA", text: "Pues yo traigo disco nixtamalizado relleno de tártara de aguacate, con notas de lima, sal marina y hierbas seleccionadas del campo." },
+          { speaker: "PONCHITO", text: "¡Uórale, suena rico!... ¡Tacos de guacamole!" },
+          { speaker: "GILA", text: "O, si lo prefieren, láminas de pasta de trigo precocida en consomé de res con notas de glutamato. Una auténtica delicia." },
+          { speaker: "MADALENO", text: "¡Ora sí te luciste, vieja!... ¡Sopa Maruchan!" },
+          { speaker: "CLARITA", text: "Y de postre tenemos crispín dorado de masa crujiente con destellos de canela e infusión de cacao." },
+          { speaker: "RUFINO", text: "¡Churros! Bueno, éstos sí se ven ricos." },
+          { speaker: "PONCHITO", text: "¿Y por qué no los llaman por su nombre? ¿Qué es eso de «notas de lima», «crispín crujiente» y «disco nixtamalizado»...? ¿Pa' qué? A ver, ¿pa' quééé?" },
+          { speaker: "GILA", text: "Es que así me doy más catego." },
+          { speaker: "CLARITA", text: "Tampoco seas payasa, comadre." },
+          { speaker: "GILA", text: "¡Payasa, payasa tú... y con quien duermes!" },
+          { speaker: "MADALENO", text: "¡Conmigo no te metas, comadre!" },
+          { speaker: "GILA", text: "Eso quisieras, mendigo patas de polvorón." },
+          { speaker: "RUFINO", text: "Cálmate, vieja, ¿qué te pasa?" },
+          { speaker: "GILA Y MADALENO", text: "¡Tú cállate!" },
+          { speaker: "GILA", text: "¿Preguntas qué me pasa? ¿Que no estás viendo que me están atacando y no me defiendes?" },
+          { speaker: "RUFINO", text: "Pero, mujer, tú empezaste." },
+          { speaker: "GILA", text: "¡Ah, ora resulta que, en vez de defenderme, estás en mi contra! ¡Y yo tengo la culpa, con la mala vida que me das! Hombre deberías de ser para darme dinero para el gasto chiquito." },
+          { speaker: "RUFINO", text: "Yo te doy lo que puedo, y si no te conviene, lárgate con tu madre... ¡allá sí que te estás muriendo de hambre!" },
+          { speaker: "GILA", text: "¡Eso sí que no te lo permito! ¡Con mi madre no te metas!" },
+          { speaker: "MADALENO", text: "¿Cómo ves a éstos, vieja? Lo bueno es que tú y yo nos llevamos bien." },
+          { speaker: "CLARITA", text: "Ey... a ver, explícame cómo está eso de «eso quisieras»... ¿Qué te traes con mi comadre?" },
+          { speaker: "MADALENO", text: "Nada, mujer, te juro que nada. Son figuraciones tuyas." },
+          { speaker: "CLARITA", text: "Mira, te doy..." },
+          { speaker: "PONCHITO", text: "Se dice «me doy», del verbo «me rindo»." },
+          { speaker: "CLARITA", text: "No... yo digo «te doy», del verbo «romperte el hocico» si no me dices." },
+          { speaker: "MADALENO", text: "Pero, mujer, te digo que nada... No niego que es bella..." },
+          { speaker: "CLARITA", text: "¿Bella? ¿Te parece bella, teniendo una mujer como yo?" },
+          { speaker: "MADALENO", text: "Pero, mi vida, cálmate..." },
+          { speaker: "CLARITA", text: "¿Cálmate? ¡¿Cálmate?!" },
+          { speaker: "MADALENO", text: "Pero ¿qué les pasa, pues?" },
+          { speaker: "CLARITA", text: "Perdóname, viejito lindo, no sé qué pasó." }
+        ]
+      },
+      {
+        sceneNumber: 15,
+        lines: [
+          { speaker: "NARRADOR", text: "Satanás, al ver que su plan había fallado, se aparece ante los pastores." },
+          { speaker: "SATANÁS", text: "Han sido unos necios, pastores." },
+          { speaker: "MADALENO", text: "¿Y tú quién eres?" },
+          { speaker: "MORFEA", text: "¿Cómo que quién? ¿Cómo que quién? ¡El ser más poderoso del mundo!" },
+          { speaker: "TODOS LOS PASTORES", text: "¡Aaaah!" },
+          { speaker: "RUFINO", text: "Mucho gusto, señor Trump. Me lo imaginaba más güerito." },
+          { speaker: "DIABLITOR", text: "¡Nooo! Es el ser más astuto y sanguinario..." },
+          { speaker: "GILA", text: "¿Putin?" },
+          { speaker: "SATANÁS", text: "¿Qué pasó? ¿Qué pasó?" },
+          { speaker: "DIABLÍN", text: "¡Nooo! Es el Diablo mayooor..." },
+          { speaker: "PONCHITO", text: "¿El del Toluca?" },
+          { speaker: "SATANÁS", text: "¡Nooo! Soy Satanás, el señor del trinche." },
+          { speaker: "PONCHITO", text: "¿Y qué desea, señor don Trinche?" },
+          { speaker: "SATANÁS", text: "Sólo hacerles compañía, platicar con ustedes... A ver, díganme, ¿qué hacen? ¿A dónde van?" },
+          { speaker: "RUFINO", text: "Vamos a Belén, a ver al Niño, al Hijo de Dios." },
+          { speaker: "CLARITA", text: "Sí, ya está por nacer, y trae esperanza y paz." },
+          { speaker: "DIABLITOR", text: "Pero, pero... ¿cómo pueden creer tal cosa? Eso no es cierto." },
+          { speaker: "TODOS LOS PASTORES", text: "¡Nooo!" },
+          { speaker: "MORFEA", text: "Claro que no... Además, está lejísimos." },
+          { speaker: "TODOS LOS PASTORES", text: "¡Sííí!" },
+          { speaker: "DIABLÍN", text: "Sííí... Mejor quédense a descansar, coman, platiquen..." },
+          { speaker: "GILA", text: "¡No! Ustedes son malos y quieren desviarnos del camino." },
+          { speaker: "DIABLÍN", text: "¿Quién te dijo eso? Nosotros somos nobles." },
+          { speaker: "MORFEA", text: "Buenas personas." },
+          { speaker: "DIABLITOR", text: "Eso, sobre todo: muy buenas personas..." },
+          { speaker: "GABRIEL", text: "¡Satanás!" },
+          { speaker: "SATANÁS", text: "¿Otra vez tú, Gabriel? ¿Por qué siempre te has de meter en mis asuntos?" },
+          { speaker: "GABRIEL", text: "Y tú, siempre rompiendo promesas." },
+          { speaker: "SATANÁS", text: "Pero ¿yo qué hice? Ora resulta que todo es culpa mía." },
+          { speaker: "GABRIEL", text: "Mira, ya bájale a tu relajito." },
+          { speaker: "SATANÁS", text: "¿Me estás amenazando?" },
+          { speaker: "GABRIEL", text: "Tómalo como quieras." },
+          { speaker: "SATANÁS", text: "No, tú dime cómo quieres que lo tome." },
+          { speaker: "GABRIEL", text: "Tú dime cómo quieres tomarlo, y yo te digo cómo lo tomes." },
+          { speaker: "SATANÁS", text: "No, nada de eso: tú dime cómo quieres que quiera que yo lo tome, y yo te digo cómo quieres tomarlo." },
+          { speaker: "LOS DOS", text: "¡Ay, ay, ay!" },
+          { speaker: "SATANÁS", text: "¿Le vas a seguir?" },
+          { speaker: "GABRIEL", text: "Tú dime si tú quieres que le siga." },
+          { speaker: "SATANÁS", text: "Bueno, nomás que quieras seguirla, y yo te digo cómo le sigas." },
+          { speaker: "GABRIEL", text: "Yo quiero, si tú quieres que yo quiera seguirle." },
+          { speaker: "SATANÁS", text: "¡A mí no me pongas el dedito!" },
+          { speaker: "GABRIEL", text: "¡A mí no me manosees, que no soy tu mujer!" },
+          { speaker: "SATANÁS", text: "Bueno, ya, ya basta... ¿No me vas a dejar en paz nunca? ¿Por qué siempre tienes que aparecer cuando estoy trabajando, eh? Ni pichas, ni cachas, ni dejas batear." },
+          { speaker: "GABRIEL", text: "Bueno, siempre hemos estado en contacto... Hay algo que nos une de una manera especial." },
+          { speaker: "SATANÁS", text: "El hombre, ¿no es cierto? ¿Y qué quieres? Son tan débiles, tan poco conscientes... Lo acabas de ver: son capaces de acabarse entre ellos mismos. Basta un susurro en sus oídos para que se destruyan... Guerras, hambre, pobreza, destrucción... Cada vez me pertenecen más. Y no sólo estos pastorcitos: a uno de tus famosos reyes ya lo desvié del camino. Ese tal Artabán anda dando vueltas por ahí, regalando sus tesoros a cualquiera... Nunca va a llegar. Y, pensándolo bien... ¿qué más da que el Niño nazca?" },
+          { speaker: "GABRIEL", text: "Cierto: son débiles. Pero también existe el arrepentimiento, ése que tú no conoces. Este Niño nacerá y será prueba fiel del amor de Dios hacia el hombre; revestirá de esperanza y de fe a la humanidad. Él vencerá las injusticias contra los inocentes, perdonará los pecados, y su amor será infinito. Rey de reyes será proclamado, y toda rodilla se doblará ante él cuando sea levantado de la tierra. Y tú volverás al fondo del infierno, donde perteneces." },
+          { speaker: "VOZ DE DIOS", text: "Desterrado estás nuevamente, Satanás. Yo, que te creé y te consideré el más fiel, el más sabio y el más hermoso de mis ángeles, te arrojo de nuevo a las tinieblas junto con tus secuaces." },
+          { speaker: "GABRIEL", text: "Y ustedes, ¿qué hacen ahí? Parecen conejos lampareados." },
+          { speaker: "FERMÍN", text: "¡Ya deben ir en camino!" },
+          { speaker: "ANGELITO", text: "¡Corran!" },
+          { speaker: "LUZ", text: "La hora se acerca: vayan presurosos al encuentro con Jesús." },
+          { speaker: "NARRADOR", text: "Los pastores siguen su camino. El día ha llegado: el Hijo de Dios va a nacer, y en toda la tierra nace nuevamente la esperanza. Dios ha cumplido su promesa y nos ha enviado a su Unigénito para cambiar el rumbo de la tierra." }
+        ]
+      },
+      {
+        sceneNumber: 16,
+        lines: [
+          { speaker: "GILA", text: "El Hijo de Dios..." },
+          { speaker: "RUFINO", text: "Hemos venido a adorarte." },
+          { speaker: "NARRADOR", text: "Fueron a toda prisa y encontraron a María, a José y al niño acostado en el pesebre." },
+          { speaker: "MADALENO", text: "Niño Dios... sólo venimos nosotros." },
+          { speaker: "PONCHITO", text: "Se refiere a que hemos venido en representación de toda la humanidad, Niñito Dios." },
+          { speaker: "NARRADOR", text: "María, por su parte, conservaba todas estas cosas y las meditaba en su corazón." },
+          { speaker: "NARRADOR", text: "Los Santos Reyes, guiados por la estrella, han llegado también hasta el Niño Dios." },
+          { speaker: "MELCHOR", text: "El más grande de los reyes, nacido en el lugar más humilde: oro para el Rey de reyes." },
+          { speaker: "GASPAR", text: "La divinidad de Dios en un ser tan pequeño: incienso para el Sacerdote de los sacerdotes." },
+          { speaker: "BALTASAR", text: "Dios hecho carne: presente de mirra, para honrar tu sacrificio." },
+          { speaker: "BALTASAR", text: "Si estoy en lo cierto —que casi siempre suelo estarlo—, deberíamos guardar para nosotros lo que hemos visto." },
+          { speaker: "GASPAR", text: "No hablaremos con Herodes." },
+          { speaker: "MELCHOR", text: "Un candadito nos vamos a poner." },
+          { speaker: "BALTASAR", text: "¿Eso qué?" },
+          { speaker: "MELCHOR", text: "¿Y Artabán?" },
+          { speaker: "NARRADOR", text: "Todo tiene sentido. Los pastores representan la humildad del ser humano, lo frágil que puede ser y el arrepentimiento que nace de su corazón. Los ángeles son los guardianes que en todo momento nos cuidan y nos libran de las tentaciones. Los Reyes Magos, ejemplo de virtudes y de sencillez. Y el Niño ha venido al mundo para sanarnos, para guiarnos y enseñarnos el camino al Padre. No importa que el mundo ignore tu sacrificio: Dios, en el silencio, te reconoce." }
+        ]
+      },
+      {
+        sceneNumber: 17,
+        lines: [
+          { speaker: "ARTABÁN", text: "Yo soy Artabán, el cuarto Rey Mago. Partí de Persia para encontrarme con Melchor, Gaspar y Baltasar, y llevaba tres joyas preciosas para entregártelas a ti, Jesús. Ya no me queda ninguna. Te he buscado durante treinta y tres años, y vengo a encontrarte en Jerusalén justo el día de tu crucifixión: clavado en una cruz y escarnecido. Perdóname, Señor, por esta ausencia... y por llegar con las manos vacías." },
+          { speaker: "NARRADOR", text: "De repente, escuchó una voz que le dijo:" },
+          { speaker: "JESÚS", text: "Artabán, todo el bien que has hecho por los demás, lo has hecho por mí. Y ahora, desde esta cruz, te digo que estarás conmigo. Sigue tu camino y cuenta lo que has vivido: que tu Señor Jesucristo nació para dar la vida por ustedes." },
+          { speaker: "NARRADOR", text: "Ésta es la historia de Jesús, el Niño que cambió los corazones de la humanidad y el rumbo del mundo. «Gloria a Dios en el cielo, y en la tierra paz a los hombres de buena voluntad»." }
+        ]
+      }
+    ];
+
+    // Mapeo de parlamentos en grupo para que cada personaje individual practique también sus intervenciones grupales
+    const GROUP_SPEAKER_MEMBERS = {
+      "TODOS LOS ÁNGELES": ["LUZ", "FERMÍN", "ANGELITO"],
+      "BALTASAR Y MELCHOR": ["BALTASAR", "MELCHOR"],
+      "LOS TRES": ["GASPAR", "MELCHOR", "BALTASAR"],
+      "LOS TRES REYES": ["GASPAR", "MELCHOR", "BALTASAR"],
+      "MORFEA Y DIABLÍN": ["MORFEA", "DIABLÍN"],
+      "TODOS LOS DIABLOS": ["MORFEA", "DIABLÍN", "DIABLITOR"],
+      "TODOS": ["MADALENO", "RUFINO", "CLARITA", "PONCHITO", "GABRIEL", "FERMÍN", "LUZ", "ANGELITO"],
+      "TODOS LOS PASTORES": ["RUFINO", "MADALENO", "GILA", "CLARITA", "PONCHITO"],
+      "RUFINO Y MADALENO": ["RUFINO", "MADALENO"],
+      "GILA Y MADALENO": ["GILA", "MADALENO"],
+      "LOS DOS": ["SATANÁS", "GABRIEL"]
+    };
+
+    const HELP_LEVEL_LABELS = {
+      0: "Sin ayuda",
+      1: "Primera palabra",
+      2: "Mitad de la frase",
+      3: "Toda la frase",
+      4: "Frase siguiente aparte"
+    };
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      view: "characters", // "characters" | "scenes" | "practice"
+      selectedCharacter: null,
+      selectedSceneNumber: null,
+      currentLineIndex: 0,
+      lineStates: {}, // { [lineIndex]: { status: "pending" | "submitted", userInput: string } }
+      helpLevel: 0, // 0..4
+      parallelOpen: false,
+      parallelFocusedIndex: 0
+    };
+
+    // Referencias DOM
+    const els = {
+      viewCharacters: document.getElementById("view-characters"),
+      viewScenes: document.getElementById("view-scenes"),
+      viewPractice: document.getElementById("view-practice"),
+      charactersGrid: document.getElementById("characters-grid"),
+      characterSearch: document.getElementById("character-search"),
+      headerCharacterPill: document.getElementById("header-character-pill"),
+      scenesCharacterBadge: document.getElementById("scenes-character-badge"),
+      scenesCharacterName: document.getElementById("scenes-character-name"),
+      scenesGrid: document.getElementById("scenes-grid"),
+      practiceSceneNum: document.getElementById("practice-scene-num"),
+      practiceProgressPill: document.getElementById("practice-progress-pill"),
+      practiceLayout: document.getElementById("practice-layout"),
+      historyContainer: document.getElementById("history-container"),
+      historyCount: document.getElementById("history-count"),
+      historyList: document.getElementById("history-list"),
+      currentLineCard: document.getElementById("current-line-card"),
+      helpButtons: Array.from(document.querySelectorAll(".help-btn")),
+      helpLevelDesc: document.getElementById("help-level-desc"),
+      level4Box: document.getElementById("level-4-box"),
+      level4Meta: document.getElementById("level-4-meta"),
+      level4Text: document.getElementById("level-4-text"),
+      btnGoCharacters: document.getElementById("btn-go-characters"),
+      btnBackToCharacters: document.getElementById("btn-back-to-characters"),
+      btnBackToScenes: document.getElementById("btn-back-to-scenes"),
+      btnToggleParallelScene: document.getElementById("btn-toggle-parallel-scene"),
+      btnCloseParallelScene: document.getElementById("btn-close-parallel-scene"),
+      parallelScenePanel: document.getElementById("parallel-scene-panel"),
+      parallelSceneNum: document.getElementById("parallel-scene-num"),
+      parallelFocusInfo: document.getElementById("parallel-focus-info"),
+      btnJumpToFocusedLine: document.getElementById("btn-jump-to-focused-line"),
+      parallelLinesList: document.getElementById("parallel-lines-list"),
+      parallelSideSlider: document.getElementById("parallel-side-slider"),
+      parallelSliderMaxLabel: document.getElementById("parallel-slider-max-label")
+    };
+
+    // =========================================================================
+    // 3. FUNCIONES AUXILIARES
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isLineForCharacter(line, characterName) {
+      if (!line || !characterName) return false;
+      if (line.speaker === characterName) return true;
+      const members = GROUP_SPEAKER_MEMBERS[line.speaker];
+      return Array.isArray(members) && members.includes(characterName);
+    }
+
+    function getAllCharacters() {
+      const counts = new Map();
+      for (const scene of SCRIPT_SCENES) {
+        const sceneChars = new Set();
+        for (const line of scene.lines) {
+          const members = GROUP_SPEAKER_MEMBERS[line.speaker];
+          if (members) {
+            members.forEach((m) => sceneChars.add(m));
+          } else {
+            sceneChars.add(line.speaker);
+          }
+        }
+        for (const ch of sceneChars) {
+          if (!counts.has(ch)) {
+            counts.set(ch, { name: ch, scenes: [], totalLines: 0 });
+          }
+          counts.get(ch).scenes.push(scene.sceneNumber);
+        }
+        for (const line of scene.lines) {
+          const members = GROUP_SPEAKER_MEMBERS[line.speaker];
+          const targets = members ? members : [line.speaker];
+          targets.forEach((t) => {
+            if (counts.has(t)) counts.get(t).totalLines += 1;
+          });
+        }
+      }
+      return Array.from(counts.values()).sort((a, b) => a.name.localeCompare(b.name, "es"));
+    }
+
+    function getSceneByNumber(sceneNumber) {
+      return SCRIPT_SCENES.find((s) => s.sceneNumber === sceneNumber) || null;
+    }
+
+    function getScenesForCharacter(characterName) {
+      return SCRIPT_SCENES.filter((scene) =>
+        scene.lines.some((line) => isLineForCharacter(line, characterName))
+      );
+    }
+
+    function getUserInterventionStats(scene, lineIndex, characterName) {
+      const indices = [];
+      scene.lines.forEach((line, idx) => {
+        if (isLineForCharacter(line, characterName)) {
+          indices.push(idx);
+        }
+      });
+      const position = indices.indexOf(lineIndex);
+      return {
+        currentNumber: position >= 0 ? position + 1 : 0,
+        total: indices.length
+      };
+    }
+
+    function findNextUserLineIndex(scene, fromIndex, characterName) {
+      for (let i = fromIndex + 1; i < scene.lines.length; i++) {
+        if (isLineForCharacter(scene.lines[i], characterName)) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function buildInlineHintHtml(fullText, level) {
+      if (level === 0 || level === 4) return "";
+      const words = fullText.trim().split(/\s+/);
+      let hintText = "";
+      let label = "";
+
+      if (level === 1) {
+        hintText = words[0] ? `${words[0]}...` : "";
+        label = "Ayuda Nivel 1 · Primera palabra";
+      } else if (level === 2) {
+        const halfCount = Math.max(1, Math.ceil(words.length / 2));
+        hintText = `${words.slice(0, halfCount).join(" ")}${halfCount < words.length ? "..." : ""}`;
+        label = "Ayuda Nivel 2 · Mitad de la frase";
+      } else if (level === 3) {
+        hintText = fullText;
+        label = "Ayuda Nivel 3 · Frase completa";
+      }
+
+      if (!hintText) return "";
+
+      return `
+        <div class="rounded-xl bg-cyan-950/45 border border-cyan-400/40 p-3.5 space-y-1">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-cyan-300">${label}</span>
+          <p class="text-sm sm:text-base font-medium text-cyan-200 leading-relaxed">${escapeHtml(hintText)}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. CONTROL DE VISTAS Y BARRA DE AYUDA
+    // =========================================================================
+    function setView(viewName) {
+      state.view = viewName;
+      els.viewCharacters.classList.toggle("hidden", viewName !== "characters");
+      els.viewScenes.classList.toggle("hidden", viewName !== "scenes");
+      els.viewPractice.classList.toggle("hidden", viewName !== "practice");
+
+      if (state.selectedCharacter) {
+        els.headerCharacterPill.textContent = `Personaje: ${state.selectedCharacter}`;
+        els.headerCharacterPill.classList.remove("hidden");
+      } else {
+        els.headerCharacterPill.classList.add("hidden");
+      }
+
+      renderLevel4Box();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHelpBar() {
+      els.helpButtons.forEach((btn) => {
+        const level = Number(btn.dataset.helpLevel);
+        const isActive = level === state.helpLevel;
+        btn.className = isActive
+          ? "help-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-cyan-400 text-slate-950 shadow transition cursor-pointer"
+          : "help-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer";
+      });
+      els.helpLevelDesc.textContent = HELP_LEVEL_LABELS[state.helpLevel] || "";
+    }
+
+    function renderLevel4Box() {
+      if (state.helpLevel !== 4 || state.view !== "practice" || !state.selectedSceneNumber) {
+        els.level4Box.classList.add("hidden");
+        return;
+      }
+
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) {
+        els.level4Box.classList.add("hidden");
+        return;
+      }
+
+      // Busca la siguiente frase entera del personaje elegido
+      const nextIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+      els.level4Box.classList.remove("hidden");
+
+      if (nextIdx === -1) {
+        els.level4Meta.textContent = "Fin de intervenciones en esta escena";
+        els.level4Text.textContent = "No hay más frases siguientes de tu personaje en esta escena.";
+      } else {
+        const nextLine = scene.lines[nextIdx];
+        const stats = getUserInterventionStats(scene, nextIdx, state.selectedCharacter);
+        els.level4Meta.textContent = `${nextLine.speaker} · Intervención ${stats.currentNumber} de ${stats.total} (Línea ${nextIdx + 1})`;
+        els.level4Text.textContent = nextLine.text;
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE VISTA 1: PERSONAJES
+    // =========================================================================
+    function renderCharactersView(filterText = "") {
+      const allChars = getAllCharacters();
+      const query = filterText.trim().toLowerCase();
+      const filtered = query
+        ? allChars.filter((c) => c.name.toLowerCase().includes(query))
+        : allChars;
+
+      if (filtered.length === 0) {
+        els.charactersGrid.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center text-slate-400">
+            No se encontró ningún personaje con "${escapeHtml(filterText)}".
+          </div>
+        `;
+        return;
+      }
+
+      els.charactersGrid.innerHTML = filtered
+        .map(
+          (char) => `
+          <button
+            type="button"
+            data-character="${escapeHtml(char.name)}"
+            class="character-card group text-left rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/50 p-4 transition shadow-sm hover:shadow-lg hover:shadow-amber-500/5 cursor-pointer"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-base font-extrabold text-white group-hover:text-amber-300 transition">
+                ${escapeHtml(char.name)}
+              </span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+                ${char.scenes.length} ${char.scenes.length === 1 ? "escena" : "escenas"}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-2">
+              ${char.totalLines} ${char.totalLines === 1 ? "intervención" : "intervenciones"} en total
+            </p>
+            <p class="text-[11px] text-slate-500 mt-1 truncate">
+              Escenas: ${char.scenes.join(", ")}
+            </p>
+          </button>
+        `
+        )
+        .join("");
+
+      els.charactersGrid.querySelectorAll(".character-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedCharacter = btn.dataset.character;
+          state.selectedSceneNumber = null;
+          renderScenesView();
+          setView("scenes");
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO DE VISTA 2: ESCENAS ASCENDENTES DEL PERSONAJE
+    // =========================================================================
+    function renderScenesView() {
+      const scenes = getScenesForCharacter(state.selectedCharacter);
+      els.scenesCharacterName.textContent = state.selectedCharacter;
+      els.scenesCharacterBadge.textContent = `${scenes.length} ${scenes.length === 1 ? "escena disponible" : "escenas disponibles"}`;
+
+      els.scenesGrid.innerHTML = scenes
+        .map((scene) => {
+          const userLinesCount = scene.lines.filter((l) =>
+            isLineForCharacter(l, state.selectedCharacter)
+          ).length;
+
+          return `
+            <button
+              type="button"
+              data-scene="${scene.sceneNumber}"
+              class="scene-card group rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/60 p-5 flex flex-col items-center justify-center text-center transition shadow-sm hover:shadow-lg hover:shadow-amber-500/10 cursor-pointer"
+            >
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-amber-200">
+                Escena
+              </span>
+              <span class="text-3xl sm:text-4xl font-extrabold text-white group-hover:text-amber-300 mt-1 transition">
+                ${scene.sceneNumber}
+              </span>
+              <span class="mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-950 text-slate-300 border border-slate-800">
+                ${userLinesCount} ${userLinesCount === 1 ? "turno" : "turnos"}
+              </span>
+            </button>
+          `;
+        })
+        .join("");
+
+      els.scenesGrid.querySelectorAll(".scene-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          startPracticeScene(Number(btn.dataset.scene));
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. LÓGICA Y RENDERIZADO DE VISTA 3: PRÁCTICA DE DIÁLOGOS
+    // =========================================================================
+    function startPracticeScene(sceneNumber) {
+      state.selectedSceneNumber = sceneNumber;
+      state.currentLineIndex = 0;
+      state.lineStates = {};
+      state.parallelFocusedIndex = 0;
+      setView("practice");
+      renderPracticeScene();
+    }
+
+    function advanceLine() {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) return;
+      state.currentLineIndex += 1;
+      if (state.parallelOpen && state.currentLineIndex < scene.lines.length) {
+        state.parallelFocusedIndex = state.currentLineIndex;
+      }
+      renderPracticeScene();
+    }
+
+    function jumpToNextUserIntervention() {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) return;
+      const nextIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+      if (nextIdx !== -1) {
+        state.currentLineIndex = nextIdx;
+      } else {
+        state.currentLineIndex = scene.lines.length;
+      }
+      if (state.parallelOpen && state.currentLineIndex < scene.lines.length) {
+        state.parallelFocusedIndex = state.currentLineIndex;
+      }
+      renderPracticeScene();
+    }
+
+    function repeatUserLine(lineIndex) {
+      state.lineStates[lineIndex] = { status: "pending", userInput: "" };
+      renderPracticeScene();
+    }
+
+    function syncParallelLayout() {
+      if (state.parallelOpen) {
+        els.parallelScenePanel.classList.remove("hidden");
+        els.practiceLayout.classList.add("lg:grid-cols-[minmax(0,1fr)_380px]");
+        els.btnToggleParallelScene.classList.add("bg-indigo-500/35", "border-indigo-300/60");
+      } else {
+        els.parallelScenePanel.classList.add("hidden");
+        els.practiceLayout.classList.remove("lg:grid-cols-[minmax(0,1fr)_380px]");
+        els.btnToggleParallelScene.classList.remove("bg-indigo-500/35", "border-indigo-300/60");
+      }
+    }
+
+    function focusParallelLine(targetIndex, shouldScroll = true) {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene || !scene.lines[targetIndex]) return;
+
+      state.parallelFocusedIndex = targetIndex;
+      els.parallelSideSlider.value = String(targetIndex);
+      els.btnJumpToFocusedLine.dataset.targetIndex = String(targetIndex);
+
+      const focusedLine = scene.lines[targetIndex];
+      els.parallelFocusInfo.textContent = `Línea ${targetIndex + 1} de ${scene.lines.length} · ${focusedLine.speaker}`;
+
+      const items = els.parallelLinesList.querySelectorAll(".parallel-line-item");
+      items.forEach((item) => {
+        const idx = Number(item.dataset.lineIdx);
+        const isFocused = idx === targetIndex;
+        const isCurrent = idx === state.currentLineIndex;
+
+        item.classList.toggle("border-amber-400", isFocused);
+        item.classList.toggle("bg-amber-400/15", isFocused);
+        item.classList.toggle("ring-1", isFocused);
+        item.classList.toggle("ring-amber-400/50", isFocused);
+
+        if (!isFocused) {
+          item.classList.toggle("border-indigo-400/50", isCurrent);
+          item.classList.toggle("bg-indigo-500/10", isCurrent);
+          item.classList.toggle("border-slate-800", !isCurrent);
+          item.classList.toggle("bg-slate-950/60", !isCurrent);
+        }
+      });
+
+      if (shouldScroll) {
+        const activeEl = els.parallelLinesList.querySelector(`[data-line-idx="${targetIndex}"]`);
+        activeEl?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }
+
+    function renderParallelSceneModule() {
+      syncParallelLayout();
+      if (!state.parallelOpen) return;
+
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) return;
+
+      els.parallelSceneNum.textContent = scene.sceneNumber;
+      const maxIdx = Math.max(0, scene.lines.length - 1);
+      els.parallelSideSlider.min = "0";
+      els.parallelSideSlider.max = String(maxIdx);
+      els.parallelSliderMaxLabel.textContent = String(scene.lines.length);
+
+      els.parallelLinesList.innerHTML = scene.lines
+        .map((line, idx) => {
+          const isMine = isLineForCharacter(line, state.selectedCharacter);
+          return `
+            <button
+              type="button"
+              data-line-idx="${idx}"
+              class="parallel-line-item w-full text-left rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800/80 p-3 transition cursor-pointer"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider ${
+                  isMine ? "text-amber-300" : "text-slate-300"
+                }">
+                  ${escapeHtml(line.speaker)}${isMine ? " (Tú)" : ""}
+                </span>
+                <span class="text-[10px] font-semibold text-slate-500">#${idx + 1}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ${escapeHtml(line.text)}
+              </p>
+            </button>
+          `;
+        })
+        .join("");
+
+      els.parallelLinesList.querySelectorAll(".parallel-line-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.lineIdx);
+          focusParallelLine(idx, true);
+        });
+      });
+
+      const clampedFocus = Math.min(Math.max(0, state.parallelFocusedIndex), maxIdx);
+      focusParallelLine(clampedFocus, true);
+    }
+
+    function renderHistory(scene) {
+      const pastLines = scene.lines.slice(0, state.currentLineIndex);
+      if (pastLines.length === 0) {
+        els.historyContainer.classList.add("hidden");
+        els.historyList.innerHTML = "";
+        return;
+      }
+
+      els.historyContainer.classList.remove("hidden");
+      els.historyCount.textContent = `${pastLines.length} ${pastLines.length === 1 ? "línea" : "líneas"}`;
+
+      els.historyList.innerHTML = pastLines
+        .map((line, idx) => {
+          const isMine = isLineForCharacter(line, state.selectedCharacter);
+          return `
+            <div class="rounded-xl px-4 py-2.5 border ${
+              isMine
+                ? "bg-amber-500/10 border-amber-500/25"
+                : "bg-slate-900/70 border-slate-800/80"
+            }">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider ${
+                  isMine ? "text-amber-300" : "text-slate-400"
+                }">
+                  ${escapeHtml(line.speaker)}${isMine ? " · Tú" : ""}
+                </span>
+                <span class="text-[10px] text-slate-500">#${idx + 1}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(line.text)}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      els.historyList.scrollTop = els.historyList.scrollHeight;
+    }
+
+    function renderPracticeScene() {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      if (!scene) return;
+
+      els.practiceSceneNum.textContent = scene.sceneNumber;
+      const clampedCurrent = Math.min(state.currentLineIndex + 1, scene.lines.length);
+      els.practiceProgressPill.textContent = `Diálogo ${clampedCurrent} de ${scene.lines.length}`;
+
+      renderHistory(scene);
+      renderLevel4Box();
+      renderParallelSceneModule();
+
+      // Caso: Escena terminada
+      if (state.currentLineIndex >= scene.lines.length) {
+        const charScenes = getScenesForCharacter(state.selectedCharacter);
+        const currentScenePos = charScenes.findIndex((s) => s.sceneNumber === scene.sceneNumber);
+        const nextScene = currentScenePos >= 0 ? charScenes[currentScenePos + 1] : null;
+
+        els.currentLineCard.innerHTML = `
+          <div class="text-center py-6 space-y-5">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-2xl font-bold">
+              ✓
+            </div>
+            <div class="space-y-1.5">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-white">
+                ¡Escena ${scene.sceneNumber} completada!
+              </h3>
+              <p class="text-sm sm:text-base text-slate-400">
+                Has terminado todos los diálogos de esta escena como <strong class="text-amber-300">${escapeHtml(state.selectedCharacter)}</strong>.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                id="btn-repeat-scene"
+                class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+              >
+                Repetir escena ${scene.sceneNumber}
+              </button>
+              ${
+                nextScene
+                  ? `<button
+                      type="button"
+                      id="btn-next-scene"
+                      class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                    >
+                      Ir a la escena ${nextScene.sceneNumber} →
+                    </button>`
+                  : `<button
+                      type="button"
+                      id="btn-finish-scenes"
+                      class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                    >
+                      Volver a mis escenas
+                    </button>`
+              }
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btn-repeat-scene")?.addEventListener("click", () => {
+          startPracticeScene(scene.sceneNumber);
+        });
+        document.getElementById("btn-next-scene")?.addEventListener("click", () => {
+          if (nextScene) startPracticeScene(nextScene.sceneNumber);
+        });
+        document.getElementById("btn-finish-scenes")?.addEventListener("click", () => {
+          renderScenesView();
+          setView("scenes");
+        });
+        return;
+      }
+
+      const currentLine = scene.lines[state.currentLineIndex];
+      const isUserTurn = isLineForCharacter(currentLine, state.selectedCharacter);
+
+      // Caso A: Intervención de otro personaje
+      if (!isUserTurn) {
+        const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+        const hasNextUserTurn = nextUserIdx !== -1;
+
+        els.currentLineCard.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-200 border border-slate-700">
+                ${escapeHtml(currentLine.speaker)}
+              </span>
+              <span class="text-xs text-slate-400">
+                Línea ${state.currentLineIndex + 1} de ${scene.lines.length}
+              </span>
+            </div>
+
+            <p class="text-lg sm:text-xl text-white font-medium leading-relaxed">
+              ${escapeHtml(currentLine.text)}
+            </p>
+
+            <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
+              ${
+                hasNextUserTurn
+                  ? `<button
+                      type="button"
+                      id="btn-next-user-intervention"
+                      class="px-5 py-2.5 rounded-xl text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 transition cursor-pointer"
+                      title="Adelanta justo hasta tu siguiente intervención en esta escena"
+                    >
+                      SIGUIENTE INTERVENCIÓN ⏭
+                    </button>`
+                  : ""
+              }
+              <button
+                type="button"
+                id="btn-next-dialogue"
+                class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+              >
+                Siguiente diálogo →
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btn-next-dialogue")?.addEventListener("click", advanceLine);
+        document.getElementById("btn-next-user-intervention")?.addEventListener("click", jumpToNextUserIntervention);
+        return;
+      }
+
+      // Caso B: Turno del personaje elegido por el usuario
+      const currentLineState = state.lineStates[state.currentLineIndex] || {
+        status: "pending",
+        userInput: ""
+      };
+      const { currentNumber: currentUserInterventionNumber, total: totalUserInterventionsInScene } =
+        getUserInterventionStats(scene, state.currentLineIndex, state.selectedCharacter);
+
+      if (currentLineState.status === "pending") {
+        // Construye la sugerencia según el nivel de ayuda activo (0 a 3)
+        const hintHtml = buildInlineHintHtml(currentLine.text, state.helpLevel);
+
+        els.currentLineCard.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                  ${escapeHtml(currentLine.speaker)} · TU TURNO "${currentUserInterventionNumber} de ${totalUserInterventionsInScene}"
+                </span>
+              </div>
+              <span class="text-xs text-slate-400">Escribe de memoria y presiona Enter</span>
+            </div>
+
+            ${hintHtml}
+
+            <form id="user-line-form" class="space-y-3">
+              <label for="memory-input" class="block text-sm font-medium text-slate-200">
+                Tu diálogo de memoria:
+              </label>
+              <textarea
+                id="memory-input"
+                rows="4"
+                placeholder="Escribe aquí lo que dice tu personaje..."
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none p-3.5 text-base text-white placeholder-slate-500 transition"
+                required
+              ></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-xs text-slate-400">
+                  Tip: Presiona <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Enter</kbd> para enviar (<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">Shift + Enter</kbd> para salto de línea).
+                </span>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    id="btn-check-without-typing"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+                  >
+                    Comprobar sin escribir
+                  </button>
+                  <button
+                    type="submit"
+                    class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                  >
+                    Comprobar diálogo
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        `;
+
+        const form = document.getElementById("user-line-form");
+        const textarea = document.getElementById("memory-input");
+
+        if (textarea) {
+          textarea.focus();
+          textarea.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              form?.requestSubmit();
+            }
+          });
+        }
+
+        document.getElementById("btn-check-without-typing")?.addEventListener("click", () => {
+          state.lineStates[state.currentLineIndex] = {
+            status: "submitted",
+            userInput: "..."
+          };
+          renderPracticeScene();
+        });
+
+        form?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const typedText = textarea ? textarea.value : "";
+          state.lineStates[state.currentLineIndex] = {
+            status: "submitted",
+            userInput: typedText
+          };
+          renderPracticeScene();
+        });
+      } else {
+        // Estado "submitted": muestra el diálogo literal y pregunta si desea volver a hacerlo o pasar al siguiente
+        const nextUserIdx = findNextUserLineIndex(scene, state.currentLineIndex, state.selectedCharacter);
+        const hasNextUserTurn = nextUserIdx !== -1;
+
+        els.currentLineCard.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                  ${escapeHtml(currentLine.speaker)} · Texto literal
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-amber-200 border border-slate-700">
+                  TURNO ${currentUserInterventionNumber} de ${totalUserInterventionsInScene}
+                </span>
+              </div>
+              <span class="text-xs text-slate-400">Revisa cada palabra</span>
+            </div>
+
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lo que escribiste:</span>
+              <p class="text-sm sm:text-base text-slate-200 whitespace-pre-wrap">${
+                currentLineState.userInput.trim()
+                  ? escapeHtml(currentLineState.userInput)
+                  : `<span class="italic text-slate-500">(Sin texto escrito)</span>`
+              }</p>
+            </div>
+
+            <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/35 p-4 space-y-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Diálogo literal del guion:</span>
+              <p class="text-base sm:text-lg text-white font-medium leading-relaxed">
+                ${escapeHtml(currentLine.text)}
+              </p>
+            </div>
+
+            <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p class="text-sm font-medium text-slate-200">
+                ¿Quieres volver a hacer este diálogo o pasar al siguiente?
+              </p>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  id="btn-retry-line"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer"
+                >
+                  Volver a hacer este diálogo
+                </button>
+                ${
+                  hasNextUserTurn
+                    ? `<button
+                        type="button"
+                        id="btn-next-user-intervention-after-check"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold bg-teal-400 hover:bg-teal-300 text-slate-950 transition cursor-pointer"
+                        title="Salta directo a tu siguiente intervención para escribirla sin leer los diálogos intermedios"
+                      >
+                        SIGUIENTE INTERVENCIÓN ⏭
+                      </button>`
+                    : ""
+                }
+                <button
+                  type="button"
+                  id="btn-continue-line"
+                  class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                >
+                  Pasar al siguiente →
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("btn-retry-line")?.addEventListener("click", () => {
+          repeatUserLine(state.currentLineIndex);
+        });
+        document.getElementById("btn-next-user-intervention-after-check")?.addEventListener("click", jumpToNextUserIntervention);
+        document.getElementById("btn-continue-line")?.addEventListener("click", advanceLine);
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENTOS GLOBALES E INICIALIZACIÓN
+    // =========================================================================
+    els.characterSearch.addEventListener("input", (e) => {
+      renderCharactersView(e.target.value);
+    });
+
+    els.btnToggleParallelScene.addEventListener("click", () => {
+      state.parallelOpen = !state.parallelOpen;
+      if (state.parallelOpen) {
+        const scene = getSceneByNumber(state.selectedSceneNumber);
+        const maxIdx = scene ? Math.max(0, scene.lines.length - 1) : 0;
+        state.parallelFocusedIndex = Math.min(state.currentLineIndex, maxIdx);
+      }
+      renderParallelSceneModule();
+    });
+
+    els.btnCloseParallelScene.addEventListener("click", () => {
+      state.parallelOpen = false;
+      syncParallelLayout();
+    });
+
+    els.parallelSideSlider.addEventListener("input", (e) => {
+      const targetIdx = Number(e.target.value);
+      focusParallelLine(targetIdx, true);
+    });
+
+    els.btnJumpToFocusedLine.addEventListener("click", (e) => {
+      const scene = getSceneByNumber(state.selectedSceneNumber);
+      const targetIdx = Number(e.currentTarget.dataset.targetIndex);
+      if (!scene || Number.isNaN(targetIdx) || !scene.lines[targetIdx]) return;
+
+      state.currentLineIndex = targetIdx;
+      state.lineStates[targetIdx] = {
+        status: "pending",
+        userInput: ""
+      };
+      renderPracticeScene();
+    });
+
+    els.helpButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.helpLevel = Number(btn.dataset.helpLevel);
+        renderHelpBar();
+        renderLevel4Box();
+        if (state.view === "practice") {
+          renderPracticeScene();
+        }
+      });
+    });
+
+    els.btnGoCharacters.addEventListener("click", () => {
+      state.selectedCharacter = null;
+      state.selectedSceneNumber = null;
+      state.parallelOpen = false;
+      setView("characters");
+    });
+
+    els.btnBackToCharacters.addEventListener("click", () => {
+      state.selectedCharacter = null;
+      state.selectedSceneNumber = null;
+      state.parallelOpen = false;
+      setView("characters");
+    });
+
+    els.btnBackToScenes.addEventListener("click", () => {
+      state.selectedSceneNumber = null;
+      state.parallelOpen = false;
+      renderScenesView();
+      setView("scenes");
+    });
+
+    // Arranque inicial
+    renderHelpBar();
+    renderCharactersView();
+    setView("characters");
+  </script>
+</body>
+</html>
